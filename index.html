@@ -1,0 +1,1796 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<link rel="icon" href="data:," />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#161116" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Photobooth" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Photobooth — Cabina de fotos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Archivo:wght@400;500;600;700;900&family=Pacifico&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Bebas+Neue&family=Dancing+Script:wght@600;700&family=Fredoka:wght@500;600;700&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#161116;
+    --bg2:#201922;
+    --panel:#241c26;
+    --panel2:#2d2230;
+    --line:rgba(255,255,255,.10);
+    --text:#fdf6ef;
+    --muted:#cdbfc6;
+    --faint:#9d8b95;
+    --accent:#ff4d5e;
+    --accent2:#ffb03a;
+    --pink:#ff2e88;
+    --cyan:#2dd4ee;
+    --radius:20px;
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      color-scheme: light;
+      --bg:#faf3ec;
+      --bg2:#f3e7da;
+      --panel:#ffffff;
+      --panel2:#fff7ee;
+      --line:rgba(60,30,40,.12);
+      --text:#241722;
+      --muted:#5d4a55;
+      --faint:#8a7380;
+      --shadow:0 18px 40px rgba(90,40,50,.14);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Archivo",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -5%, rgba(255,77,94,.16), transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, rgba(255,176,58,.13), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+  }
+  button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:8px}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px}
+
+  /* ---------- Encabezado ---------- */
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin:6px 0 20px}
+  .title-row{display:flex;align-items:center;gap:14px}
+  .bulb{width:52px;height:52px;flex:0 0 auto;border-radius:14px;background:var(--accent);display:grid;place-items:center;box-shadow:0 8px 24px rgba(255,77,94,.35)}
+  .bulb svg{width:30px;height:30px}
+  h1{font-family:"Bricolage Grotesque","Archivo",sans-serif;font-size:clamp(30px,5vw,44px);line-height:.95;margin:0;font-weight:800;letter-spacing:-.01em}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:15px;max-width:52ch}
+  .lights{display:flex;gap:7px;align-items:center;padding-top:8px}
+  .lights i{width:11px;height:11px;border-radius:50%;background:var(--accent2);box-shadow:0 0 10px rgba(255,176,58,.8)}
+  .lights i:nth-child(2){background:var(--pink)}
+  .lights i:nth-child(3){background:var(--cyan)}
+  .lights i:nth-child(4){background:#7ee081}
+  .lights i:nth-child(5){background:var(--accent)}
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:20px;align-items:start}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .booth{padding:16px;position:sticky;top:14px}
+  @media (max-width:860px){.booth{position:static}}
+
+  /* ---------- Escenario / marco en vivo ---------- */
+  .frame-wrap{margin:0 auto;max-width:640px;transition:background .25s,padding .25s}
+  .viewport{position:relative;aspect-ratio:4/3;background:#0b090b;border-radius:14px;overflow:hidden}
+  .viewport video,.viewport img.photo-src{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .viewport video.mirrored{transform:scaleX(-1)}
+  .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:#e9dfe6;background:
+    repeating-linear-gradient(-45deg,#191318 0 22px,#1e1720 22px 44px)}
+  .placeholder strong{font-family:"Bricolage Grotesque",sans-serif;font-size:21px}
+  .placeholder p{margin:0;color:#b7a6b0;font-size:14px;max-width:38ch}
+  .placeholder .big-ico{font-size:0}
+  .placeholder svg{width:54px;height:54px;opacity:.9}
+
+  .polaroid-caption{display:none;text-align:center;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;letter-spacing:.14em;font-size:14px;color:#3a2b33;padding:12px 0 4px}
+  /* Polaroid */
+  .frame-wrap[data-frame="polaroid"]{background:#fff;padding:14px 14px 10px;border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+  .frame-wrap[data-frame="polaroid"] .viewport{border-radius:3px}
+  .frame-wrap[data-frame="polaroid"] .polaroid-caption{display:block}
+  /* Película */
+  .frame-wrap[data-frame="film"]{background:#0a0a0a;padding:12px 34px;border-radius:8px;position:relative}
+  .frame-wrap[data-frame="film"]::before,.frame-wrap[data-frame="film"]::after{
+    content:"";position:absolute;top:10px;bottom:10px;width:16px;
+    background-image:radial-gradient(circle,#f5efe4 3.2px,transparent 3.8px);
+    background-size:16px 26px;background-repeat:repeat-y;background-position:center top}
+  .frame-wrap[data-frame="film"]::before{left:9px}
+  .frame-wrap[data-frame="film"]::after{right:9px}
+  .frame-wrap[data-frame="film"] .viewport{border-radius:2px}
+  /* Neón */
+  .frame-wrap[data-frame="neon"]{padding:8px;background:#12060f;border-radius:18px;border:3px solid var(--pink);box-shadow:0 0 0 3px rgba(45,212,238,.85),0 0 26px rgba(255,46,136,.55),inset 0 0 18px rgba(255,46,136,.35)}
+  .frame-wrap[data-frame="neon"] .viewport{border-radius:10px}
+  /* Fiesta */
+  .frame-wrap[data-frame="fiesta"]{padding:11px;border-radius:16px;background:repeating-linear-gradient(45deg,#ff4d5e 0 18px,#ffb03a 18px 36px,#2dd4ee 36px 54px,#7ee081 54px 72px,#ff2e88 72px 90px)}
+  .frame-wrap[data-frame="fiesta"] .viewport{border-radius:8px}
+  /* Dorado */
+  .frame-wrap[data-frame="dorado"]{padding:10px;background:var(--panel2);border:2px solid #c9a227;border-radius:10px;box-shadow:inset 0 0 0 3px var(--panel2),inset 0 0 0 5px #c9a227}
+  .frame-wrap[data-frame="dorado"] .viewport{border-radius:4px}
+
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+  .flash.go{animation:flashA .45s ease-out}
+  @keyframes flashA{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+  .countdown{position:absolute;inset:0;display:none;place-items:center;z-index:7;pointer-events:none}
+  .countdown.show{display:grid}
+  .countdown span{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(80px,18vw,150px);color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.65);animation:pop .9s ease}
+  @keyframes pop{0%{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.92);opacity:.4}}
+  .shot-badge{position:absolute;top:10px;left:10px;z-index:5;background:rgba(10,5,10,.72);color:#fff;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;display:none}
+  .shot-badge.show{display:block}
+  .rec-dot{position:absolute;top:10px;right:10px;z-index:5;display:none;align-items:center;gap:7px;background:rgba(10,5,10,.72);color:#fff;font-size:12px;font-weight:700;padding:7px 11px;border-radius:999px}
+  .rec-dot.show{display:flex}
+  .rec-dot i{width:9px;height:9px;border-radius:50%;background:#ff3b30;animation:blink 1.1s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){
+    .countdown span,.flash.go,.rec-dot i{animation:none}
+  }
+
+  /* ---------- Botón disparador ---------- */
+  .shutter-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px;flex-wrap:wrap}
+  .shutter{width:84px;height:84px;min-height:84px;border-radius:50%;border:5px solid var(--text);background:var(--accent);box-shadow:0 10px 26px rgba(255,77,94,.4),inset 0 0 0 5px rgba(0,0,0,.15);display:grid;place-items:center;transition:transform .12s}
+  .shutter:active{transform:scale(.93)}
+  .shutter:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .shutter svg{width:36px;height:36px}
+  .shutter-label{font-weight:700;font-size:15px}
+  .hint{color:var(--faint);font-size:13px;text-align:center;margin:10px 0 0}
+
+  .cam-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn svg{width:18px;height:18px;flex:0 0 auto}
+  .status{margin:12px auto 0;text-align:center;font-size:13.5px;color:var(--muted);max-width:56ch}
+  .status.err{color:#ff8b94}
+
+  /* ---------- Panel de controles ---------- */
+  .side{display:flex;flex-direction:column;gap:20px}
+  .panel{padding:18px}
+  .panel h2{font-family:"Bricolage Grotesque",sans-serif;font-size:19px;margin:0 0 4px;font-weight:800}
+  .panel .desc{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 15px;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+  .chip .dot{width:16px;height:16px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(0,0,0,.25)}
+  .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
+  .chip[aria-pressed="true"] .dot{border-color:rgba(255,255,255,.6)}
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--muted);border-radius:9px;font-weight:700;font-size:14px;padding:9px 6px;min-height:44px}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  .field label,.field .lab{display:block;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px dashed var(--line)}
+  .toggle-row:first-of-type{border-top:0}
+  .toggle-row .t-name{font-weight:600;font-size:15px}
+  .toggle-row .t-desc{color:var(--muted);font-size:13px}
+  .switch{position:relative;width:56px;height:32px;flex:0 0 auto}
+  .switch input{-webkit-appearance:none;appearance:none;width:56px;height:32px;min-height:32px;margin:0;cursor:pointer;background:var(--panel2);border:1.5px solid var(--line);border-radius:999px;transition:background .2s;position:relative;display:block}
+  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
+  .switch input:checked{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked::after{transform:translateX(24px);background:#fff}
+
+  /* ---------- Galería ---------- */
+  .gallery-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:6px}
+  .g-item{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel2)}
+  .g-item img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover;background:#000}
+  .g-item.strip img{aspect-ratio:auto;max-height:300px;object-fit:contain;background:#111}
+  .g-actions{display:flex;gap:6px;padding:8px}
+  .g-actions a,.g-actions button{flex:1;text-align:center;text-decoration:none;border-radius:9px;font-size:13px;font-weight:700;padding:9px 4px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+  .g-actions a{background:var(--accent);color:#fff}
+  .g-actions button{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .empty{border:1.5px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted);font-size:14px;margin-top:6px}
+  .empty strong{display:block;color:var(--text);font-family:"Bricolage Grotesque",sans-serif;font-size:17px;margin-bottom:5px}
+  footer{margin-top:26px;color:var(--faint);font-size:13px;text-align:center}
+
+  /* ---------- Personalización: fondo, stickers y letras ---------- */
+  .strip-caption-preview{display:none;text-align:center;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:17px;padding:10px 8px 2px;word-break:break-word}
+  .strip-caption-preview.show{display:block}
+  .frame-wrap.has-custom-bg{padding:12px;border-radius:14px}
+  .sticker-layer{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+  .sticker-el,.float-text-el{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+  .sticker-el{font-size:46px}
+  .sticker-el:active,.float-text-el:active{cursor:grabbing}
+  .float-text-el{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:26px;white-space:nowrap;padding:4px 8px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .bg-preview{height:54px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;letter-spacing:.06em;margin-top:10px;color:#241722;background:#fff;text-align:center;padding:6px}
+  .sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+  .sticker-btn{font-size:26px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;min-height:52px;display:grid;place-items:center}
+  .sticker-btn:hover{border-color:var(--accent)}
+  .text-input{width:100%;border:1.5px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:12px 14px;font-size:16px;font-family:inherit;min-height:48px}
+  .row2{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  .row2 .grow{flex:1;min-width:160px}
+  .color-field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+  input[type="color"].color-well{width:52px;height:48px;min-height:48px;padding:4px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer}
+  .mini-hint{color:var(--faint);font-size:12.5px;margin:8px 0 0}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* Temas, formatos y extras */
+  .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:420px){.theme-grid{grid-template-columns:1fr}}
+  .theme-card{border:1.5px solid var(--line);background:var(--panel2);color:var(--text);border-radius:14px;padding:12px;text-align:left;display:flex;gap:10px;align-items:center;min-height:58px}
+  .theme-card .t-ico{font-size:26px;line-height:1;flex:0 0 auto}
+  .theme-card strong{display:block;font-size:14.5px;line-height:1.15}
+  .theme-card small{color:var(--muted);font-size:12px;line-height:1.25;display:block;margin-top:2px}
+  .theme-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:var(--panel)}
+  .seg.wrap{flex-wrap:wrap}
+  .seg.wrap button{flex:1 1 30%}
+  .font-chips .chip{font-size:15px}
+  .pose-box{border:1.5px dashed var(--line);border-radius:14px;padding:14px;text-align:center;background:var(--panel2)}
+  .pose-box strong{font-family:"Bricolage Grotesque",sans-serif;font-size:18px;display:block}
+  .pose-box p{margin:4px 0 10px;color:var(--muted);font-size:13.5px}
+  .frame-wrap[data-frame="polaroid-rosa"]{background:#ffd6e8;padding:14px 14px 10px;border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+  .frame-wrap[data-frame="polaroid-rosa"] .viewport{border-radius:3px}
+  .frame-wrap[data-frame="polaroid-rosa"] .polaroid-caption{display:block;color:#8e1f4d!important}
+  .frame-wrap[data-frame="polaroid-negra"]{background:#171217;padding:14px 14px 10px;border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  .frame-wrap[data-frame="polaroid-negra"] .viewport{border-radius:3px}
+  .frame-wrap[data-frame="polaroid-negra"] .polaroid-caption{display:block;color:#fdf6ef!important}
+  .frame-wrap[data-frame="polaroid-vintage"]{background:#f3e5c3;padding:14px 14px 10px;border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.35);transform:rotate(-.6deg)}
+  .frame-wrap[data-frame="polaroid-vintage"] .viewport{border-radius:2px;filter:sepia(.18)}
+  .frame-wrap[data-frame="polaroid-vintage"] .polaroid-caption{display:block;color:#6b5320!important}
+  .frame-wrap[data-frame="polaroid-mini"]{background:#fff;padding:10px 10px 6px;border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.35);max-width:420px}
+  .frame-wrap[data-frame="polaroid-mini"] .polaroid-caption{display:block;font-size:12px}
+  .burst{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:8}
+  .burst i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.15s ease-in forwards}
+  @keyframes fall{to{transform:translateY(560px) rotate(560deg);opacity:0}}
+  @media (prefers-reduced-motion: reduce){.burst i{animation:none;display:none}}
+  .say-cheese{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;background:rgba(10,5,10,.78);color:#fff;font-weight:800;font-family:"Bricolage Grotesque",sans-serif;padding:8px 14px;border-radius:999px;font-size:15px;display:none;white-space:nowrap}
+  .say-cheese.show{display:block}
+  /* === NUEVO: organización, sliders y editor post-foto === */
+  .step-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--accent);margin-bottom:6px}
+  .step-badge i{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px}
+  .slider-block{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+  .slider-row{margin-bottom:14px}.slider-row:last-child{margin-bottom:0}
+  .slider-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+  .slider-head label{font-weight:700;font-size:14px}
+  .slider-head output{font-weight:800;font-size:13px;background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:999px;min-width:58px;text-align:center}
+  .slider-row p{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.4}
+  input[type="range"].range{width:100%;accent-color:var(--accent);height:36px;cursor:pointer}
+  .range-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:-4px}
+  .bg-groups{display:flex;flex-direction:column;gap:14px}
+  .bg-group-label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;color:var(--faint);margin-bottom:7px;display:flex;align-items:center;gap:8px}
+  .bg-group-label::after{content:"";flex:1;height:1px;background:var(--line)}
+  .bg-swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+  .bg-swatch{border:2px solid var(--line);background:var(--panel2);border-radius:12px;padding:6px;cursor:pointer;text-align:center}
+  .bg-swatch .sw{height:36px;border-radius:8px;border:1px solid rgba(0,0,0,.12);margin-bottom:6px}
+  .bg-swatch span{font-size:11.5px;font-weight:700;line-height:1.1;display:block}
+  .bg-swatch[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:var(--panel)}
+  .quick-note{background:#fff7e6;border:1px solid #f5d48a;color:#5c4303;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+  @media(prefers-color-scheme:dark){.quick-note{background:#2a2110;color:#ffe1a0;border-color:#6b5518}}
+  /* Fotos subidas para collage */
+  .upload-tray{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:12px;background:var(--panel2);text-align:left}
+  .upload-tray-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .upload-tray-head strong{font-family:"Bricolage Grotesque",sans-serif;font-size:15px}
+  .upload-tray-head span{font-size:12px;font-weight:800;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .upload-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-top:10px}
+  .u-thumb{position:relative;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#000;aspect-ratio:1}
+  .u-thumb.active{border-color:var(--accent)}
+  .u-thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+  .u-thumb .u-num{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:800;width:20px;height:20px;border-radius:50%;display:grid;place-items:center}
+  .u-thumb .u-del{position:absolute;top:2px;right:2px;width:24px;height:24px;min-height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-weight:800;line-height:1;padding:0}
+  .u-thumb .u-move{position:absolute;bottom:2px;width:24px;height:24px;min-height:24px;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-weight:800;line-height:1;padding:0}
+  .u-thumb .u-left{left:2px}.u-thumb .u-right{right:2px}
+  .upload-tray-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .upload-tray-actions .btn{flex:1;justify-content:center;white-space:normal;text-align:center}
+  /* Editor post-foto */
+  .editor-overlay{position:fixed;inset:0;z-index:60;background:rgba(10,6,10,.72);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;padding:0}
+  .editor-overlay.open{display:flex}
+  .editor-sheet{background:var(--panel);color:var(--text);width:min(980px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;border:1px solid var(--line);box-shadow:0 -10px 50px rgba(0,0,0,.4)}
+  @media(min-width:700px){.editor-overlay{align-items:center;padding:18px}.editor-sheet{border-radius:20px}}
+  .editor-head{position:sticky;top:0;background:var(--panel);z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .editor-head h3{margin:0;font-family:"Bricolage Grotesque",sans-serif;font-size:20px}
+  .editor-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .editor-body{display:grid;grid-template-columns:1fr 340px;gap:18px;padding:18px}
+  @media(max-width:760px){.editor-body{grid-template-columns:1fr}}
+  .editor-preview{background:#111;border-radius:14px;padding:14px;display:grid;place-items:center;min-height:260px}
+  .editor-preview img{max-width:100%;max-height:62vh;object-fit:contain;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#fff}
+  .editor-controls{display:flex;flex-direction:column;gap:16px}
+  .editor-actions{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 18px}
+  .editor-actions .btn{flex:1;justify-content:center}
+  .g-actions{flex-wrap:wrap}
+  .g-actions button.edit-btn{background:var(--panel);border:1.5px solid var(--accent);color:var(--accent);flex:1}
+  .layout-hint{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .layout-hint div{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;color:var(--muted);background:var(--panel)}
+  .layout-hint strong{color:var(--text);display:block;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="title-row">
+        <div class="bulb" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+        </div>
+        <h1>Photobooth</h1>
+      </div>
+      <p class="sub">Tu cabina de fotos para cada ocasión: elige un tema de evento —boda, cumpleaños, Navidad, amor y amistad—, tu cuadrícula, tu formato Polaroid y decórala con stickers y tus propias letras.</p>
+    </div>
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ============ CABINA ============ -->
+    <section class="card booth" aria-label="Cabina de fotos">
+      <div class="frame-wrap" id="frameWrap" data-frame="none">
+        <div class="viewport" id="viewport">
+          <video id="video" autoplay playsinline muted></video>
+          <img id="uploadImg" class="photo-src" alt="Foto subida para usar en la cabina" hidden>
+          <div class="placeholder" id="placeholder">
+            <span class="big-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#ffb03a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+            </span>
+            <strong>La cabina está lista</strong>
+            <p>Enciende la cámara para verte en vivo, o sube una o varias fotos si prefieres armar una tira o un collage con fotos que ya tienes — cada una en su propio lugar y con el filtro aplicado de verdad en la descarga.</p>
+          </div>
+          <div class="sticker-layer" id="stickerLayer" aria-label="Stickers colocados"></div>
+          <div class="shot-badge" id="shotBadge">Foto 1 de 3</div>
+          <div class="rec-dot" id="recDot"><i></i>EN VIVO</div>
+          <div class="say-cheese" id="sayCheese">¡Di queso! 🧀</div>
+          <div class="burst" id="burst" aria-hidden="true"></div>
+          <div class="countdown" id="countdown"><span id="countNum">3</span></div>
+          <div class="flash" id="flash"></div>
+        </div>
+        <div class="polaroid-caption" id="polaroidCaption" aria-hidden="true">★ PHOTOBOOTH ★</div>
+        <div class="strip-caption-preview" id="stripCaptionPreview"></div>
+      </div>
+
+      <div class="shutter-row">
+        <span class="shutter-label">¿Listo?</span>
+        <button class="shutter" id="btnCapture" disabled aria-label="Tomar foto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+        </button>
+        <span class="shutter-label" id="modeLabel">1 foto</span>
+      </div>
+      <p class="hint">Toca el botón rojo para disparar. Con cámara, en modo tira toma las fotos seguidas; con fotos de tu galería, arma la tira o cuadrícula al instante usando una foto distinta por lugar.</p>
+
+      <div class="cam-actions">
+        <button class="btn primary" id="btnStart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          Encender cámara
+        </button>
+        <button class="btn" id="btnFlip" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          Cambiar cámara
+        </button>
+        <button class="btn" id="btnUpload" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+          Subir fotos
+        </button>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      </div>
+      <div class="upload-tray" id="uploadTray" hidden>
+        <div class="upload-tray-head"><strong>Fotos de tu galería para la tira / collage</strong><span id="uploadCount">0 fotos</span></div>
+        <p class="mini-hint" id="uploadHint">El orden de las miniaturas es el orden en la tira o cuadrícula. Toca una para verla grande con el filtro, usa ‹ › para moverla y × para quitarla. Puedes seleccionar varias fotos a la vez desde tu galería.</p>
+        <div class="upload-thumbs" id="uploadThumbs"></div>
+        <div class="upload-tray-actions">
+          <button class="btn" id="btnAddMorePhotos" type="button">＋ Agregar más fotos</button>
+          <button class="btn primary" id="btnMakeCollage" type="button">Crear tira / collage con estas fotos</button>
+          <button class="btn" id="btnClearUploads" type="button">Quitar todas</button>
+        </div>
+      </div>
+      <p class="status" id="status" role="status">La cámara aún está apagada. Al encenderla, tu navegador te pedirá permiso para usarla. Para un collage, sube varias fotos a la vez: cada una ocupará un lugar distinto de la tira o la cuadrícula.</p>
+    </section>
+
+    <!-- ============ CONTROLES + GALERÍA ============ -->
+    <div class="side">
+
+      <section class="card panel" aria-label="Temas para eventos">
+        <span class="step-badge"><i>1</i> Empieza aquí</span>
+        <h2>🎉 Temas para tu evento</h2>
+        <p class="desc">Un toque y la cabina se viste sola: fondo, marco, letra, color y frase listos para la ocasión. Puedes ajustar todo después a tu gusto, incluso después de tomar la foto.</p>
+        <div class="theme-grid" id="themeGrid" role="group" aria-label="Elegir tema de evento"></div>
+        <p class="mini-hint" id="themeHint">Sin tema: tú eliges cada detalle por separado.</p>
+      </section>
+
+      <section class="card panel" aria-label="Filtros y marcos antes de la foto">
+        <span class="step-badge"><i>2</i> Antes de disparar</span>
+        <h2>Filtro y marco</h2>
+        <p class="desc">El filtro se ve en vivo antes de disparar <strong>y también lo puedes cambiar después</strong> desde la galería con el botón «Editar». El marco se imprime en tu descarga.</p>
+        <div class="field"><span class="lab">Filtro — antes y después</span><div class="chips" id="filterChips" role="group" aria-label="Elegir filtro"></div></div>
+        <div class="field" style="margin-top:14px"><span class="lab">Marco</span><div class="chips" id="frameChips" role="group" aria-label="Elegir marco"></div></div>
+        <div class="quick-note" style="margin-top:12px">💡 <strong>¿Te equivocaste de filtro?</strong> No repitas la foto. Ve a tu galería, toca <strong>Editar</strong> y cámbialo ahí: también puedes retocar fondo, marco y separación.</div>
+      </section>
+
+
+      <section class="card panel" aria-label="Fondo, stickers y letras">
+        <span class="step-badge"><i>4</i> Fondo y decoración</span>
+        <h2>Fondos, stickers y letras</h2>
+        <p class="desc">Fondos reorganizados por estilo para encontrar rápido el tuyo. Todo lo que pongas aquí sale en la descarga y también se puede cambiar después en el editor.</p>
+
+        <div class="field">
+          <span class="lab">Fondo de la tira — por categorías</span>
+          <div class="bg-groups" id="bgChips" role="group" aria-label="Elegir fondo de la tira"></div>
+          <div class="row2" style="margin-top:10px">
+            <label class="color-field">O elige tu color
+              <input type="color" class="color-well" id="bgColorInput" value="#ffd6e8" aria-label="Color personalizado del fondo">
+            </label>
+            <div class="grow">
+              <div class="bg-preview" id="bgPreview">Según el marco</div>
+            </div>
+          </div>
+          <p class="mini-hint">El fondo cubre los bordes y los espacios entre fotos de la tira. Si eliges un marco con fondo propio (Película, Neón…), tu fondo manda.</p>
+        </div>
+
+        <div class="field">
+          <label for="captionInput">Texto al pie de la tira</label>
+          <input class="text-input" id="captionInput" type="text" maxlength="42" placeholder="Ej. ¡Cumple de Fer! · 2026" autocomplete="off">
+          <div class="row2" style="margin-top:10px">
+            <label class="color-field">Color del texto
+              <input type="color" class="color-well" id="textColorInput" value="#241722" aria-label="Color del texto">
+            </label>
+            <div class="grow">
+              <span class="lab" style="margin-bottom:6px">Tipo de letra</span>
+              <div class="chips font-chips" id="fontChips" role="group" aria-label="Tipo de letra"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="lab">Stickers — toca para agregar</span>
+          <div class="sticker-grid" id="stickerGrid" role="group" aria-label="Agregar stickers"></div>
+          <p class="mini-hint">Los stickers aparecen sobre la foto: arrástralos con el dedo o el mouse para moverlos y haz doble toque / doble clic para quitar uno.</p>
+          <button class="btn" id="btnClearStickers" type="button" disabled>Quitar todos los stickers</button>
+        </div>
+
+        <div class="field">
+          <label for="floatTextInput">Letras sobre la foto</label>
+          <div class="row2">
+            <div class="grow"><input class="text-input" id="floatTextInput" type="text" maxlength="24" placeholder="Ej. ¡Sí! / WOW / 2026" autocomplete="off"></div>
+            <button class="btn primary" id="btnAddFloatText" type="button">Poner letras</button>
+          </div>
+          <p class="mini-hint">Estas letras quedan flotando sobre la foto, con el color de texto de arriba. También se arrastran y se quitan con doble toque.</p>
+        </div>
+      </section>
+
+      <section class="card panel" aria-label="Formato y cuadrícula">
+        <span class="step-badge"><i>3</i> Cuadrícula a tu medida</span>
+        <h2>Formato y cuadrícula editable</h2>
+        <p class="desc">Elige la forma de cada foto, cómo se acomodan y ajusta con los deslizables el grosor del marco y el aire entre fotos. Se aplica a la próxima foto y también en el editor post-foto.</p>
+        <div class="field">
+          <span class="lab" id="labRatio">Forma de la foto</span>
+          <div class="seg wrap" role="group" aria-labelledby="labRatio" id="ratioSeg">
+            <button data-ratio="4/3" aria-pressed="true">Clásica 4:3</button>
+            <button data-ratio="1/1" aria-pressed="false">Cuadrada 1:1</button>
+            <button data-ratio="3/4" aria-pressed="false">Vertical 3:4</button>
+            <button data-ratio="16/9" aria-pressed="false">Panorámica 16:9</button>
+            <button data-ratio="9/16" aria-pressed="false">Historia 9:16</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lab" id="labMode">Cuadrícula</span>
+          <div class="seg wrap" role="group" aria-labelledby="labMode" id="modeSeg">
+            <button data-mode="1" data-layout="single" aria-pressed="true">1 foto</button>
+            <button data-mode="2" data-layout="strip" aria-pressed="false">Tira ×2</button>
+            <button data-mode="3" data-layout="strip" aria-pressed="false">Tira ×3</button>
+            <button data-mode="4" data-layout="strip" aria-pressed="false">Tira ×4</button>
+            <button data-mode="4" data-layout="grid4" aria-pressed="false">Mosaico 2×2</button>
+            <button data-mode="6" data-layout="grid6" aria-pressed="false">Mosaico 3×2</button>
+          </div>
+        </div>
+        <div class="slider-block" aria-label="Ajustes finos de la cuadrícula">
+          <div class="slider-row">
+            <div class="slider-head"><label for="frameWidthRange">Ancho del marco / borde</label><output id="frameWidthOut" for="frameWidthRange">Automático</output></div>
+            <input type="range" class="range" id="frameWidthRange" min="0" max="64" step="2" value="24" aria-describedby="frameWidthHelp">
+            <div class="range-ticks"><span>Sin borde</span><span>Fino</span><span>Grueso Polaroid</span></div>
+            <p id="frameWidthHelp">Controla cuánto borde rodea toda la tira o mosaico. En Polaroid también hace más ancha la franja inferior si lo subes.</p>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><label for="photoGapRange">Distancia entre cada foto</label><output id="photoGapOut" for="photoGapRange">18 px</output></div>
+            <input type="range" class="range" id="photoGapRange" min="0" max="56" step="2" value="18" aria-describedby="photoGapHelp">
+            <div class="range-ticks"><span>Pegadas</span><span>Normal</span><span>Muy separadas</span></div>
+            <p id="photoGapHelp">El espacio que se ve entre foto y foto dentro de la misma tira o mosaico. 0 = fotos pegadas como collage continuo.</p>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><label for="cornerRange">Esquinas de las fotos</label><output id="cornerOut" for="cornerRange">Suaves</output></div>
+            <input type="range" class="range" id="cornerRange" min="0" max="28" step="2" value="0">
+            <div class="range-ticks"><span>Rectas</span><span>Redondeadas</span></div>
+            <p>Redondea las esquinas interiores en la imagen final. Se nota más con fondos de color.</p>
+          </div>
+          <div class="layout-hint"><div><strong>Tira vertical</strong>Separación vertical entre fotos.</div><div><strong>Mosaico 2×2 / 3×2</strong>La misma distancia aplica en filas y columnas.</div></div>
+          <button class="btn" id="btnResetGrid" type="button" style="margin-top:12px">Restablecer cuadrícula</button>
+        </div>
+        <div class="field" style="margin-top:16px">
+          <span class="lab" id="labTimer">Cuenta regresiva</span>
+          <div class="seg" role="group" aria-labelledby="labTimer" id="timerSeg">
+            <button data-timer="0" aria-pressed="false">Sin espera</button>
+            <button data-timer="3" aria-pressed="true">3 seg</button>
+            <button data-timer="5" aria-pressed="false">5 seg</button>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="t-name">Efecto espejo</div>
+            <div class="t-desc">Te ves como en un espejo; la foto sale igual que la vista previa.</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="mirrorToggle" checked aria-label="Efecto espejo">
+          </span>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="t-name">Sonido del obturador</div>
+            <div class="t-desc">Un clic y pitidos durante la cuenta regresiva.</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="soundToggle" checked aria-label="Sonido del obturador">
+          </span>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="t-name">Imprimir la fecha de hoy</div>
+            <div class="t-desc">Estampa la fecha en una esquina de la foto final, como las cámaras de antes.</div>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="dateToggle" aria-label="Imprimir la fecha de hoy">
+          </span>
+        </div>
+      </section>
+
+      <section class="card panel" aria-label="Diversión e ideas">
+        <h2>✨ A jugar</h2>
+        <p class="desc">Ideas para que nadie se quede con la misma pose de siempre.</p>
+        <div class="pose-box">
+          <strong id="poseTitle">¿Sin ideas para posar?</strong>
+          <p id="poseText">Pide una pose al azar y síguela en la siguiente foto.</p>
+          <button class="btn primary" id="btnPose" type="button">🎲 Dame una pose</button>
+          <button class="btn" id="btnRandom" type="button">🎨 Sorpréndeme: estilo al azar</button>
+        </div>
+        <p class="mini-hint">«Sorpréndeme» mezcla filtro, marco, fondo y letra al azar. Ideal cuando el grupo no se pone de acuerdo.</p>
+      </section>
+
+      <section class="card panel" aria-label="Tu galería y editor post-foto">
+        <span class="step-badge"><i>5</i> Después de la foto</span>
+        <div class="gallery-head">
+          <div>
+            <h2>Tu galería — Edita después de disparar</h2>
+            <p class="desc" style="margin-bottom:0">Toca <strong>Editar</strong> en cualquier foto para cambiar filtro, fondo, ancho del marco y distancia entre fotos sin volver a posar. Puedes guardar como copia nueva o reemplazar.</p>
+          </div>
+          <button class="btn" id="btnClear" disabled>Borrar todo</button>
+        </div>
+        <div class="empty" id="galleryEmpty">
+          <strong>Todavía no hay fotos</strong>
+          Enciende la cámara, elige tu filtro favorito y dispara la primera.
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <footer>Las fotos se procesan en tu dispositivo: nada sale de aquí hasta que tú las descargas. El editor guarda las fotos originales de la sesión para que puedas refiltrarlas sin perder calidad.</footer>
+</div>
+
+<!-- Editor post-foto -->
+<div class="editor-overlay" id="editorOverlay" role="dialog" aria-modal="true" aria-labelledby="editorTitle" hidden>
+  <div class="editor-sheet">
+    <div class="editor-head">
+      <div><h3 id="editorTitle">✏️ Editar foto ya tomada</h3><p>Cambia el filtro después de disparar, ajusta la cuadrícula y el fondo. La vista previa se actualiza al instante.</p></div>
+      <button class="btn" id="btnCloseEditor" type="button">Cerrar ✕</button>
+    </div>
+    <div class="editor-body">
+      <div class="editor-preview"><img id="editorPreviewImg" alt="Vista previa de la foto en edición"></div>
+      <div class="editor-controls">
+        <div class="field"><span class="lab">Filtro — post-foto</span><div class="chips" id="editorFilterChips"></div></div>
+        <div class="field"><span class="lab">Marco</span><div class="chips" id="editorFrameChips"></div></div>
+        <div class="field"><span class="lab">Fondo</span><div class="bg-groups" id="editorBgChips"></div></div>
+        <div class="slider-block">
+          <div class="slider-row"><div class="slider-head"><label for="editorFrameWidth">Ancho del marco</label><output id="editorFrameWidthOut">24 px</output></div><input type="range" class="range" id="editorFrameWidth" min="0" max="64" step="2" value="24"></div>
+          <div class="slider-row"><div class="slider-head"><label for="editorGap">Distancia entre fotos</label><output id="editorGapOut">18 px</output></div><input type="range" class="range" id="editorGap" min="0" max="56" step="2" value="18"></div>
+        </div>
+        <div class="field"><label for="editorCaption">Texto al pie</label><input class="text-input" id="editorCaption" type="text" maxlength="42" placeholder="Texto de la tira"></div>
+      </div>
+    </div>
+    <div class="editor-actions">
+      <button class="btn" id="btnEditorNew" type="button">Guardar como copia nueva</button>
+      <button class="btn primary" id="btnEditorReplace" type="button">Reemplazar esta foto</button>
+      <a class="btn primary" id="btnEditorDownload" href="#" download="photobooth-editada.png" style="text-decoration:none;justify-content:center">Descargar editada</a>
+    </div>
+  </div>
+</div>
+
+<canvas id="workCanvas" hidden></canvas>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Datos ---------- */
+  var FILTERS = [
+    {id:"normal",  name:"Normal",   css:"none", dot:"linear-gradient(135deg,#f6d365,#fda085)"},
+    {id:"vivid",   name:"Vibrante", css:"saturate(1.65) contrast(1.12) brightness(1.03)", dot:"linear-gradient(135deg,#ff2e88,#ffb03a)"},
+    {id:"warm",    name:"Cálido",   css:"sepia(.32) saturate(1.35) brightness(1.05)", dot:"linear-gradient(135deg,#ff9a56,#ffd194)"},
+    {id:"cold",    name:"Frío",     css:"saturate(.82) brightness(1.06) hue-rotate(-12deg) contrast(1.05)", dot:"linear-gradient(135deg,#7dd7f0,#3a7bd5)"},
+    {id:"bw",      name:"Blanco y negro", css:"grayscale(1) contrast(1.12)", dot:"linear-gradient(135deg,#eee,#555)"},
+    {id:"noir",    name:"Noir",     css:"grayscale(1) contrast(1.45) brightness(.88)", dot:"linear-gradient(135deg,#888,#0c0c0c)"},
+    {id:"sepia",   name:"Sepia",    css:"sepia(.75) contrast(1.05) brightness(1.02)", dot:"linear-gradient(135deg,#e6c98f,#8a5a2b)"},
+    {id:"vintage", name:"Vintage",  css:"sepia(.42) contrast(1.08) brightness(.92) saturate(.78)", dot:"linear-gradient(135deg,#d9b382,#7a8b6f)"},
+    {id:"soft",    name:"Suave",    css:"brightness(1.12) saturate(.88) contrast(.9)", dot:"linear-gradient(135deg,#ffe3ec,#cdb4db)"},
+    {id:"pop",     name:"Pop",      css:"saturate(1.9) contrast(1.22) brightness(1.06)", dot:"linear-gradient(135deg,#2dd4ee,#ff2e88)"}
+  ];
+  var STRIP_BGS = [
+    {id:"auto",    name:"Según marco", cat:"Esenciales", dot:"linear-gradient(135deg,#ddd,#999)"},
+    {id:"blanco",  name:"Blanco",   cat:"Esenciales", dot:"#ffffff"},
+    {id:"negro",   name:"Negro",    cat:"Esenciales", dot:"#111111"},
+    {id:"rosa",    name:"Rosa",     cat:"Esenciales", dot:"#ffd6e8"},
+    {id:"menta",   name:"Menta",    cat:"Esenciales", dot:"#c8f2dc"},
+    {id:"cielo",   name:"Cielo",    cat:"Esenciales", dot:"#cdeffd"},
+    {id:"lila",    name:"Lila",     cat:"Esenciales", dot:"#e3d7ff"},
+    {id:"amarillo",name:"Amarillo", cat:"Esenciales", dot:"#ffedb3"},
+    {id:"coral",   name:"Coral",    cat:"Esenciales", dot:"#ff6b6b"},
+    {id:"sunset",  name:"Atardecer",cat:"Degradados", dot:"linear-gradient(135deg,#ff4d5e,#ffb03a,#ff2e88)"},
+    {id:"ocean",   name:"Océano",   cat:"Degradados", dot:"linear-gradient(135deg,#2dd4ee,#3a7bd5)"},
+    {id:"aurora",  name:"Aurora",   cat:"Degradados", dot:"linear-gradient(135deg,#a78bfa,#2dd4ee,#7ee081)"},
+    {id:"lavanda", name:"Lavanda",  cat:"Degradados", dot:"linear-gradient(135deg,#e3d7ff,#ffd6e8,#cdeffd)"},
+    {id:"puntos",  name:"Puntos",   cat:"Patrones", dot:"radial-gradient(circle,#ff2e88 3px,#fff 3.5px)"},
+    {id:"rayas",   name:"Rayas",    cat:"Patrones", dot:"repeating-linear-gradient(45deg,#ff4d5e 0 5px,#fff 5px 10px)"},
+    {id:"confeti", name:"Confeti",  cat:"Patrones", dot:"linear-gradient(135deg,#fff,#ffe3ec)"},
+    {id:"corazones", name:"Corazones", cat:"Temáticos", dot:"linear-gradient(135deg,#ffd6e8,#ff8fb8)"},
+    {id:"navidad", name:"Navidad", cat:"Temáticos", dot:"linear-gradient(135deg,#b91c1c,#166534)"},
+    {id:"boda",    name:"Boda dorado", cat:"Temáticos", dot:"linear-gradient(135deg,#fffaf0,#e7c873)"},
+    {id:"globos",  name:"Globos", cat:"Temáticos", dot:"linear-gradient(135deg,#cdeffd,#ffd6e8)"},
+    {id:"nieve",   name:"Nieve", cat:"Temáticos", dot:"linear-gradient(135deg,#dbeafe,#ffffff)"},
+    {id:"custom",  name:"Mi color", cat:"Esenciales", dot:"#ffd6e8"}
+  ];
+  var BG_SOLID = {blanco:"#ffffff",negro:"#111111",rosa:"#ffd6e8",menta:"#c8f2dc",cielo:"#cdeffd",lila:"#e3d7ff",amarillo:"#ffedb3",coral:"#ff6b6b",puntos:"#ffffff",rayas:"#ffffff",confeti:"#fff7ee",corazones:"#fff0f5",navidad:"#7f1d1d",boda:"#fffaf0",globos:"#eef7ff",nieve:"#eff6ff",aurora:"#c4b5fd",lavanda:"#e9d5ff"};
+  var STICKERS = ["★","♥","✿","☀","👑","🎉","🎈","🎂","🌸","⭐","💖","✨","🦋","🍓","🍦","🎵","💍","🥂","🎄","❄","🎁","🧁","🎓","👰","🤵","💐","🍾","🪅"];
+  var FRAMES = [
+    {id:"none",     name:"Sin marco"},
+    {id:"polaroid", name:"Polaroid clásica"},
+    {id:"polaroid-rosa", name:"Polaroid rosa"},
+    {id:"polaroid-negra", name:"Polaroid negra"},
+    {id:"polaroid-vintage", name:"Polaroid vintage"},
+    {id:"polaroid-mini", name:"Polaroid mini"},
+    {id:"film",     name:"Película"},
+    {id:"neon",     name:"Neón"},
+    {id:"fiesta",   name:"Fiesta"},
+    {id:"dorado",   name:"Dorado"}
+  ];
+  var TEXT_STYLES = [
+    {id:"divertido", name:"Divertida", css:"'Bricolage Grotesque',sans-serif", canvas:"700 {s}px 'Bricolage Grotesque',sans-serif"},
+    {id:"elegante", name:"Elegante", css:"'Playfair Display',Georgia,serif", canvas:"italic 600 {s}px 'Playfair Display',Georgia,serif"},
+    {id:"poster", name:"Póster", css:"'Bebas Neue','Archivo',sans-serif", canvas:"400 {s}px 'Bebas Neue','Archivo',sans-serif", upper:true},
+    {id:"manuscrita", name:"Manuscrita", css:"'Pacifico',cursive", canvas:"400 {s}px 'Pacifico',cursive"},
+    {id:"romantica", name:"Romántica", css:"'Dancing Script',cursive", canvas:"700 {s}px 'Dancing Script',cursive"},
+    {id:"redonda", name:"Redonda", css:"'Fredoka',sans-serif", canvas:"600 {s}px 'Fredoka',sans-serif"},
+    {id:"notas", name:"Notas a mano", css:"'Caveat',cursive", canvas:"700 {s}px 'Caveat',cursive"},
+    {id:"clasica", name:"Clásica", css:"'Cinzel',serif", canvas:"700 {s}px 'Cinzel',serif", upper:true}
+  ];
+  function textStyleOf(id){ for(var i=0;i<TEXT_STYLES.length;i++) if(TEXT_STYLES[i].id===id) return TEXT_STYLES[i]; return TEXT_STYLES[0]; }
+  var THEMES = [
+    {id:"none", ico:"🎨", name:"A mi gusto", desc:"Sin tema, tú eliges todo", hint:"Sin tema: tú eliges cada detalle por separado."},
+    {id:"boda", ico:"💍", name:"Boda", desc:"Dorado, marfil y elegante", bg:"boda", frame:"dorado", filter:"warm", font:"elegante", color:"#8a6d1b", caption:"¡Viva los novios! 💍", hint:"Tema Boda: fondo marfil con dorado, marco dorado y letra elegante. Cambia la frase por los nombres y la fecha si quieres."},
+    {id:"cumple", ico:"🎂", name:"Cumpleaños", desc:"Confeti, globos y fiesta", bg:"globos", frame:"fiesta", filter:"vivid", font:"redonda", color:"#c2185b", caption:"¡Feliz cumpleaños! 🎂", hint:"Tema Cumpleaños: fondo de globos, marco de fiesta y colores vivos. Agrega la edad con las letras sobre la foto."},
+    {id:"navidad", ico:"🎄", name:"Navidad", desc:"Nieve, rojo y verde", bg:"navidad", frame:"film", filter:"warm", font:"romantica", color:"#ffffff", caption:"¡Feliz Navidad! 🎄", hint:"Tema Navidad: fondo rojo navideño con copos, ideal con stickers de 🎄 🎁 ❄."},
+    {id:"amor", ico:"💖", name:"Amor y amistad", desc:"Corazones y rosa", bg:"corazones", frame:"polaroid-rosa", filter:"soft", font:"romantica", color:"#a4133c", caption:"¡Feliz Día del Amor y la Amistad! 💖", hint:"Tema Amor y amistad: Polaroid rosa, corazones y letra romántica."},
+    {id:"graduacion", ico:"🎓", name:"Graduación", desc:"Logro y celebración", bg:"boda", frame:"dorado", filter:"normal", font:"clasica", color:"#5c4303", caption:"¡Lo logramos! 🎓", hint:"Tema Graduación: dorado clásico para celebrar el logro."},
+    {id:"halloween", ico:"🎃", name:"Halloween", desc:"Oscuro y divertido", bg:"negro", frame:"neon", filter:"noir", font:"poster", color:"#ff7b00", caption:"¡Dulce o truco! 🎃", hint:"Tema Halloween: fondo negro, neón y blanco y negro dramático."},
+    {id:"anonuevo", ico:"🥂", name:"Año Nuevo", desc:"Brillo y brindis", bg:"negro", frame:"dorado", filter:"pop", font:"poster", color:"#e7c873", caption:"¡Feliz Año Nuevo! 🥂", hint:"Tema Año Nuevo: negro y dorado con mucho brillo."}
+  ];
+  var POSES = ["Haz como que te ríes de un chiste buenísimo 😂","Caras serias, como portada de disco 🎤","Todos señalando a la cámara 👉","Salto congelado: ¡a la cuenta de tres! 🦘","Corazoncito con las manos 🫶","Pose de superhéroe 🦸","Guiño y pulgar arriba 😉👍","Cara de sorpresa total 😲","Abrazo grupal apretado 🤗","Imita una estatua famosa 🗽","Todos con gafas imaginarias 😎","La foto 'seria' que nadie aguanta 🤭"];
+  var CHEESES = ["¡Di queso! 🧀","¡Sonríe! 😄","¡Whisky! 🥃","¡Patata! 🥔","¡A reír! 😂","¡Esa sonrisa! ✨"];
+
+  /* ---------- Estado ---------- */
+  var state = {
+    filter: "normal",
+    frame: "none",
+    mode: 1,
+    timer: 3,
+    mirror: true,
+    sound: true,
+    stream: null,
+    facing: "user",
+    source: null,      // "camera" | "upload"
+    uploadedImages: [], // [{img, url}] fotos distintas cargadas desde la galería
+    activeUpload: 0,
+    busy: false,
+    shots: [],
+    stripBg: "auto",
+    stripBgColor: "#ffd6e8",
+    customText: "",
+    textColor: "#241722",
+    textStyle: "divertido",
+    stickers: [],
+    floatTexts: [],
+    theme: "none",
+    layout: "single",
+    ratio: "4/3",
+    ratioVal: 4/3,
+    showDate: false,
+    frameWidth: 24,
+    photoGap: 18,
+    cornerRadius: 0
+  };
+  function filterCssOf(id){ for(var i=0;i<FILTERS.length;i++) if(FILTERS[i].id===id) return FILTERS[i].css; return "none"; }
+  function snapshotSettings(){
+    return {
+      filter: state.filter, frame: state.frame, stripBg: state.stripBg, stripBgColor: state.stripBgColor,
+      customText: state.customText, textColor: state.textColor, textStyle: state.textStyle,
+      layout: state.layout, frameWidth: state.frameWidth, photoGap: state.photoGap, cornerRadius: state.cornerRadius,
+      showDate: state.showDate,
+      stickers: state.stickers.map(function(s){ return {char:s.char,x:s.x,y:s.y}; }),
+      floatTexts: state.floatTexts.map(function(s){ return {text:s.text,x:s.x,y:s.y,color:s.color}; })
+    };
+  }
+
+  /* ---------- Elementos ---------- */
+  function $(id){ return document.getElementById(id); }
+  var video = $("video"), uploadImg = $("uploadImg"), placeholder = $("placeholder"),
+      frameWrap = $("frameWrap"), countdownEl = $("countdown"), countNum = $("countNum"),
+      flashEl = $("flash"), shotBadge = $("shotBadge"), recDot = $("recDot"),
+      btnStart = $("btnStart"), btnFlip = $("btnFlip"), btnCapture = $("btnCapture"),
+      statusEl = $("status"), fileInput = $("fileInput"),
+      galleryGrid = $("galleryGrid"), galleryEmpty = $("galleryEmpty"),
+      btnClear = $("btnClear"), modeLabel = $("modeLabel"), work = $("workCanvas");
+
+  function setStatus(msg, isErr){
+    statusEl.textContent = msg;
+    statusEl.classList.toggle("err", !!isErr);
+  }
+
+  /* ---------- Audio (obturador y pitidos) ---------- */
+  var audioCtx = null;
+  function ac(){
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, dur, type, gain){
+    if(!state.sound) return;
+    var ctx = ac(); if(!ctx) return;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || 0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  }
+  function shutterSound(){
+    if(!state.sound) return;
+    var ctx = ac(); if(!ctx) return;
+    var len = ctx.sampleRate * 0.09;
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for(var i=0;i<len;i++){ d[i] = (Math.random()*2-1) * (1 - i/len); }
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1200;
+    var g = ctx.createGain(); g.gain.value = 0.5;
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start();
+    beep(180, 0.08, "square", 0.06);
+  }
+
+  /* ---------- Chips de filtros y marcos ---------- */
+  function buildChips(containerId, items, key, onPick){
+    var box = $(containerId);
+    items.forEach(function(item){
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.type = "button";
+      b.setAttribute("aria-pressed", state[key] === item.id ? "true" : "false");
+      b.dataset.id = item.id;
+      if(item.dot){
+        var d = document.createElement("span");
+        d.className = "dot"; d.style.background = item.dot; d.setAttribute("aria-hidden","true");
+        b.appendChild(d);
+      }
+      b.appendChild(document.createTextNode(item.name));
+      b.addEventListener("click", function(){
+        state[key] = item.id;
+        var all = box.querySelectorAll(".chip");
+        for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", all[i].dataset.id === item.id ? "true" : "false");
+        onPick(item.id);
+      });
+      box.appendChild(b);
+    });
+  }
+  function currentFilterCss(){
+    for(var i=0;i<FILTERS.length;i++) if(FILTERS[i].id === state.filter) return FILTERS[i].css;
+    return "none";
+  }
+  function applyPreviewFilter(){
+    var css = currentFilterCss();
+    video.style.filter = css;
+    uploadImg.style.filter = css;
+    var thumbs = document.querySelectorAll(".u-thumb img");
+    for(var i=0;i<thumbs.length;i++) thumbs[i].style.filter = css;
+  }
+  /* ---------- Filtros reales por píxel (no dependen de ctx.filter, que Safari/iPhone ignora al guardar) ---------- */
+  function parseFilterOps(css){
+    if(!css || css==="none") return [];
+    var ops=[], re=/([a-z-]+)\(([^)]+)\)/g, m;
+    while((m=re.exec(css))!==null){
+      var v=parseFloat(m[2]);
+      if(m[1]==="hue-rotate") v=parseFloat(m[2]); // grados
+      ops.push({fn:m[1], val:v});
+    }
+    return ops;
+  }
+  function applyOpsToPixel(r,g,b,ops){
+    for(var k=0;k<ops.length;k++){
+      var op=ops[k], v=op.val, nr,ng,nb, lum, cosA, sinA;
+      if(op.fn==="brightness"){ r*=v; g*=v; b*=v; }
+      else if(op.fn==="contrast"){ r=(r-127.5)*v+127.5; g=(g-127.5)*v+127.5; b=(b-127.5)*v+127.5; }
+      else if(op.fn==="saturate"){ lum=0.2126*r+0.7152*g+0.0722*b; r=lum+(r-lum)*v; g=lum+(g-lum)*v; b=lum+(b-lum)*v; }
+      else if(op.fn==="grayscale"){ lum=0.2126*r+0.7152*g+0.0722*b; r=r+(lum-r)*v; g=g+(lum-g)*v; b=b+(lum-b)*v; }
+      else if(op.fn==="sepia"){
+        nr=0.393*r+0.769*g+0.189*b; ng=0.349*r+0.686*g+0.168*b; nb=0.272*r+0.534*g+0.131*b;
+        r=r+(nr-r)*v; g=g+(ng-g)*v; b=b+(nb-b)*v;
+      }
+      else if(op.fn==="hue-rotate"){
+        var rad=v*Math.PI/180; cosA=Math.cos(rad); sinA=Math.sin(rad);
+        nr=r*(0.213+cosA*0.787-sinA*0.213)+g*(0.715-cosA*0.715-sinA*0.715)+b*(0.072-cosA*0.072+sinA*0.928);
+        ng=r*(0.213-cosA*0.213+sinA*0.143)+g*(0.715+cosA*0.285+sinA*0.140)+b*(0.072-cosA*0.072-sinA*0.283);
+        nb=r*(0.213-cosA*0.213-sinA*0.787)+g*(0.715-cosA*0.715+sinA*0.715)+b*(0.072+cosA*0.928+sinA*0.072);
+        r=nr; g=ng; b=nb;
+      }
+      r=r<0?0:(r>255?255:r); g=g<0?0:(g>255?255:g); b=b<0?0:(b>255?255:b);
+    }
+    return [r,g,b];
+  }
+  function getFilteredCanvas(srcCanvas, filterId){
+    var css=filterCssOf(filterId||state.filter);
+    var ops=parseFilterOps(css);
+    if(!ops.length) return srcCanvas;
+    var c=document.createElement("canvas"); c.width=srcCanvas.width; c.height=srcCanvas.height;
+    var ctx=c.getContext("2d"); ctx.drawImage(srcCanvas,0,0);
+    try{
+      var imgData=ctx.getImageData(0,0,c.width,c.height), d=imgData.data;
+      for(var i=0;i<d.length;i+=4){
+        var out=applyOpsToPixel(d[i],d[i+1],d[i+2],ops);
+        d[i]=out[0]; d[i+1]=out[1]; d[i+2]=out[2];
+      }
+      ctx.putImageData(imgData,0,0);
+    }catch(e){ /* si algo falla, devolvemos la copia sin filtrar en vez de romper la foto */ }
+    return c;
+  }
+  buildChips("filterChips", FILTERS, "filter", applyPreviewFilter);
+  buildChips("frameChips", FRAMES, "frame", function(id){ frameWrap.dataset.frame = id; updateBgPreview(); updateCaptionPreview(); });
+
+  /* ---------- Personalización: fondo, stickers y letras ---------- */
+  var stickerLayer = $("stickerLayer"), bgPreview = $("bgPreview"),
+      stripCaptionPreview = $("stripCaptionPreview"), polaroidCaption = $("polaroidCaption");
+  function syncChips(containerId, value){
+    var box = $(containerId); if(!box) return;
+    var all = box.querySelectorAll(".chip,.theme-card,.bg-swatch");
+    for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", all[i].dataset.id === value ? "true" : "false");
+  }
+  function bgCssFor(id){
+    if(id === "auto") return "#ffffff";
+    if(id === "custom") return state.stripBgColor;
+    if(id === "sunset") return "linear-gradient(135deg,#ff4d5e,#ffb03a,#ff2e88)";
+    if(id === "ocean") return "linear-gradient(135deg,#2dd4ee,#3a7bd5)";
+    if(id === "aurora") return "linear-gradient(135deg,#a78bfa,#2dd4ee,#7ee081)";
+    if(id === "lavanda") return "linear-gradient(135deg,#e3d7ff,#ffd6e8,#cdeffd)";
+    if(id === "puntos") return "radial-gradient(circle,#ff2e88 4px,transparent 5px) 0 0/22px 22px, #ffffff";
+    if(id === "rayas") return "repeating-linear-gradient(45deg,#ff4d5e 0 14px,#ffffff 14px 28px,#2dd4ee 28px 42px,#ffffff 42px 56px)";
+    if(id === "confeti") return "#fff7ee";
+    if(id === "corazones") return "radial-gradient(circle,#ff8fb8 5px,transparent 6px) 0 0/30px 30px, #fff0f5";
+    if(id === "navidad") return "linear-gradient(135deg,#991b1b,#166534)";
+    if(id === "boda") return "radial-gradient(circle,#e7c873 3px,transparent 4px) 0 0/26px 26px, #fffaf0";
+    if(id === "globos") return "radial-gradient(circle at 20% 30%,#ffd6e8 0 18px,transparent 19px),radial-gradient(circle at 80% 20%,#cdeffd 0 15px,transparent 16px),#eef7ff";
+    if(id === "nieve") return "radial-gradient(circle,#fff 3px,transparent 4px) 0 0/24px 24px, #dbeafe";
+    return BG_SOLID[id] || "#ffffff";
+  }
+  function bgLabel(id){
+    for(var i=0;i<STRIP_BGS.length;i++) if(STRIP_BGS[i].id===id) return STRIP_BGS[i].name;
+    return id;
+  }
+  function updateBgPreview(){
+    var id = state.stripBg;
+    bgPreview.style.background = bgCssFor(id);
+    bgPreview.textContent = id === "auto" ? "Fondo según el marco" : "Fondo: " + bgLabel(id);
+    var dark = (id==="negro"||id==="ocean"||id==="sunset"||id==="coral"||id==="navidad");
+    bgPreview.style.color = dark ? "#ffffff" : "#241722";
+    // Vista previa en vivo sobre el marco (solo cuando no hay marco con fondo propio visible)
+    frameWrap.classList.toggle("has-custom-bg", id !== "auto" && state.frame === "none");
+    if(id !== "auto" && state.frame === "none"){ frameWrap.style.background = bgCssFor(id); }
+    else { frameWrap.style.background = ""; }
+    updateCaptionPreview();
+  }
+  function buildBgGrouped(containerId, getVal, onPick){
+    var box = $(containerId); if(!box) return; box.innerHTML="";
+    var cats = ["Esenciales","Degradados","Patrones","Temáticos"];
+    cats.forEach(function(cat){
+      var items = STRIP_BGS.filter(function(x){ return x.cat===cat; });
+      if(!items.length) return;
+      var wrap = document.createElement("div");
+      var lab = document.createElement("div"); lab.className="bg-group-label"; lab.textContent=cat; wrap.appendChild(lab);
+      var grid = document.createElement("div"); grid.className="bg-swatch-grid";
+      items.forEach(function(item){
+        var b=document.createElement("button"); b.type="button"; b.className="bg-swatch"; b.dataset.id=item.id;
+        b.setAttribute("aria-pressed", getVal()===item.id?"true":"false");
+        var sw=document.createElement("div"); sw.className="sw"; sw.style.background=item.dot; b.appendChild(sw);
+        var sp=document.createElement("span"); sp.textContent=item.name; b.appendChild(sp);
+        b.addEventListener("click", function(){ onPick(item.id); var all=box.querySelectorAll(".bg-swatch"); for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", all[i].dataset.id===item.id?"true":"false"); });
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid); box.appendChild(wrap);
+    });
+  }
+  function syncBgGrouped(containerId, val){ var box=$(containerId); if(!box) return; var all=box.querySelectorAll(".bg-swatch"); for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", all[i].dataset.id===val?"true":"false"); }
+  buildBgGrouped("bgChips", function(){ return state.stripBg; }, function(id){ state.stripBg=id; updateBgPreview(); });
+  $("bgColorInput").addEventListener("input", function(e){
+    state.stripBgColor = e.target.value;
+    state.stripBg = "custom";
+    syncChips("bgChips","custom");
+    updateBgPreview();
+  });
+  function captionFont(size){
+    var st = textStyleOf(state.textStyle);
+    return st.canvas.replace("{s}", size || 34);
+  }
+  function isPolaroidFrame(f){ return f && f.indexOf("polaroid") === 0; }
+  function updateCaptionPreview(){
+    var t = state.customText.trim();
+    var st = textStyleOf(state.textStyle);
+    polaroidCaption.textContent = t ? t : "★ PHOTOBOOTH ★";
+    polaroidCaption.style.color = state.textColor;
+    polaroidCaption.style.fontFamily = st.css;
+    polaroidCaption.style.fontStyle = state.textStyle==="elegante" ? "italic" : "normal";
+    polaroidCaption.style.fontWeight = "600";
+    polaroidCaption.style.textTransform = st.upper ? "uppercase" : "none";
+    polaroidCaption.style.letterSpacing = state.textStyle==="poster" ? ".08em" : "normal";
+    stripCaptionPreview.textContent = t;
+    stripCaptionPreview.style.color = state.textColor;
+    stripCaptionPreview.style.fontFamily = st.css;
+    stripCaptionPreview.style.fontStyle = polaroidCaption.style.fontStyle;
+    stripCaptionPreview.style.textTransform = polaroidCaption.style.textTransform;
+    var showCap = !!t && !isPolaroidFrame(state.frame);
+    stripCaptionPreview.classList.toggle("show", showCap);
+    if(showCap && state.stripBg !== "auto" && state.frame === "none"){ stripCaptionPreview.style.background = "transparent"; }
+  }
+  $("captionInput").addEventListener("input", function(e){ state.customText = e.target.value; updateCaptionPreview(); });
+  $("textColorInput").addEventListener("input", function(e){
+    state.textColor = e.target.value; updateCaptionPreview();
+    var els = stickerLayer.querySelectorAll(".float-text-el");
+    for(var i=0;i<els.length;i++) els[i].style.color = state.textColor;
+    state.floatTexts.forEach(function(f){ f.color = state.textColor; });
+  });
+  /* Tipos de letra */
+  (function(){
+    var box = $("fontChips");
+    TEXT_STYLES.forEach(function(st){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.dataset.id = st.id;
+      b.setAttribute("aria-pressed", state.textStyle===st.id ? "true":"false");
+      b.style.fontFamily = st.css; b.textContent = st.name;
+      b.addEventListener("click", function(){
+        state.textStyle = st.id; syncChips("fontChips", st.id); applyFontToFloats(); updateCaptionPreview();
+      });
+      box.appendChild(b);
+    });
+  })();
+  function applyFontToFloats(){
+    var st = textStyleOf(state.textStyle);
+    var els = stickerLayer.querySelectorAll(".float-text-el");
+    for(var i=0;i<els.length;i++){
+      els[i].style.fontFamily = st.css;
+      els[i].style.fontStyle = state.textStyle==="elegante" ? "italic" : "normal";
+      els[i].style.textTransform = st.upper ? "uppercase" : "none";
+    }
+  }
+  /* Temas de evento */
+  function applyTheme(id){
+    var th = null; THEMES.forEach(function(t){ if(t.id===id) th=t; });
+    if(!th) return;
+    state.theme = id; syncChips("themeGrid", id);
+    $("themeHint").textContent = th.hint;
+    if(id==="none") return;
+    state.stripBg = th.bg; syncChips("bgChips", th.bg);
+    state.frame = th.frame; syncChips("frameChips", th.frame); frameWrap.dataset.frame = th.frame;
+    state.filter = th.filter; syncChips("filterChips", th.filter); applyPreviewFilter();
+    state.textStyle = th.font; syncChips("fontChips", th.font); applyFontToFloats();
+    state.textColor = th.color; $("textColorInput").value = th.color;
+    state.customText = th.caption; $("captionInput").value = th.caption;
+    state.floatTexts.forEach(function(f){ f.color = th.color; });
+    var els = stickerLayer.querySelectorAll(".float-text-el");
+    for(var i=0;i<els.length;i++) els[i].style.color = th.color;
+    updateBgPreview(); updateCaptionPreview();
+    setStatus("Tema aplicado: " + th.name + ". Ajusta lo que quieras y dispara.");
+  }
+  (function(){
+    var grid = $("themeGrid");
+    THEMES.forEach(function(th){
+      var b = document.createElement("button");
+      b.type="button"; b.className="theme-card"; b.dataset.id=th.id;
+      b.setAttribute("aria-pressed", th.id==="none"?"true":"false");
+      b.innerHTML = '<span class="t-ico" aria-hidden="true"></span><span><strong></strong><small></small></span>';
+      b.querySelector(".t-ico").textContent = th.ico;
+      b.querySelector("strong").textContent = th.name;
+      b.querySelector("small").textContent = th.desc;
+      b.addEventListener("click", function(){ applyTheme(th.id); });
+      grid.appendChild(b);
+    });
+  })();
+  /* Poses y sorpresa */
+  $("btnPose").addEventListener("click", function(){
+    var p = POSES[Math.floor(Math.random()*POSES.length)];
+    $("poseText").textContent = p; $("poseTitle").textContent = "¡Tu pose es…!";
+    var sc = $("sayCheese"); sc.textContent = p; sc.classList.add("show");
+    setTimeout(function(){ sc.classList.remove("show"); }, 3200);
+  });
+  $("btnRandom").addEventListener("click", function(){
+    function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+    state.filter = pick(FILTERS).id; syncChips("filterChips", state.filter); applyPreviewFilter();
+    state.frame = pick(FRAMES).id; syncChips("frameChips", state.frame); frameWrap.dataset.frame = state.frame;
+    var bgs = STRIP_BGS.filter(function(x){ return x.id!=="auto" && x.id!=="custom"; });
+    state.stripBg = pick(bgs).id; syncChips("bgChips", state.stripBg);
+    state.textStyle = pick(TEXT_STYLES).id; syncChips("fontChips", state.textStyle); applyFontToFloats();
+    updateBgPreview(); updateCaptionPreview();
+    setStatus("¡Estilo al azar aplicado! Filtro, marco, fondo y letra nuevos. Dispara a ver qué sale.");
+  });
+  function burstConfetti(){
+    var box = $("burst"); if(!box) return; box.innerHTML="";
+    var cols=["#ff4d5e","#ffb03a","#2dd4ee","#ff2e88","#7ee081"];
+    for(var i=0;i<36;i++){
+      var el=document.createElement("i");
+      el.style.left=(Math.random()*100)+"%"; el.style.background=cols[i%5];
+      el.style.animationDelay=(Math.random()*0.25)+"s"; el.style.transform="rotate("+(Math.random()*180)+"deg)";
+      box.appendChild(el);
+    }
+    setTimeout(function(){ box.innerHTML=""; }, 1700);
+  }
+  /* Stickers y letras flotantes: crear, arrastrar, quitar */
+  var decoSeq = 0;
+  function makeDraggable(el, item){
+    el.addEventListener("pointerdown", function(ev){
+      ev.preventDefault();
+      el.setPointerCapture(ev.pointerId);
+      var rect = stickerLayer.getBoundingClientRect();
+      function move(e2){
+        var x = (e2.clientX - rect.left) / rect.width, y = (e2.clientY - rect.top) / rect.height;
+        item.x = Math.max(0.02, Math.min(0.98, x)); item.y = Math.max(0.02, Math.min(0.98, y));
+        el.style.left = (item.x*100)+"%"; el.style.top = (item.y*100)+"%";
+      }
+      function up(){ el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); }
+      el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+    });
+    el.addEventListener("dblclick", function(){
+      el.remove();
+      state.stickers = state.stickers.filter(function(x){ return x !== item; });
+      state.floatTexts = state.floatTexts.filter(function(x){ return x !== item; });
+      $("btnClearStickers").disabled = !(state.stickers.length || state.floatTexts.length);
+    });
+  }
+  function addStickerEl(char){
+    decoSeq++;
+    var item = { char: char, x: 0.18 + (decoSeq % 4) * 0.2, y: 0.2 + (decoSeq % 3) * 0.25 };
+    state.stickers.push(item);
+    var el = document.createElement("div");
+    el.className = "sticker-el"; el.textContent = char;
+    el.style.left = (item.x*100)+"%"; el.style.top = (item.y*100)+"%";
+    el.title = "Arrástrame · doble toque para quitar";
+    stickerLayer.appendChild(el);
+    makeDraggable(el, item);
+    $("btnClearStickers").disabled = false;
+  }
+  (function(){
+    var grid = $("stickerGrid");
+    STICKERS.forEach(function(ch){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "sticker-btn"; b.textContent = ch;
+      b.setAttribute("aria-label", "Agregar sticker " + ch);
+      b.addEventListener("click", function(){ addStickerEl(ch); });
+      grid.appendChild(b);
+    });
+  })();
+  $("btnClearStickers").addEventListener("click", function(){
+    state.stickers = []; state.floatTexts = []; stickerLayer.innerHTML = "";
+    $("btnClearStickers").disabled = true;
+  });
+  function addFloatText(){
+    var inp = $("floatTextInput"), t = inp.value.trim();
+    if(!t) { inp.focus(); return; }
+    decoSeq++;
+    var item = { text: t, x: 0.5, y: 0.82, color: state.textColor };
+    state.floatTexts.push(item);
+    var el = document.createElement("div");
+    el.className = "float-text-el"; el.textContent = t;
+    el.style.left = "50%"; el.style.top = "82%"; el.style.color = state.textColor;
+    el.style.fontFamily = textStyleOf(state.textStyle).css;
+    if(textStyleOf(state.textStyle).upper) el.style.textTransform = "uppercase";
+    stickerLayer.appendChild(el);
+    makeDraggable(el, item);
+    $("btnClearStickers").disabled = false;
+    inp.value = "";
+  }
+  $("btnAddFloatText").addEventListener("click", addFloatText);
+  $("floatTextInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addFloatText(); } });
+
+
+  /* ---------- Segmentos: modo y temporizador ---------- */
+  function wireSeg(id, attr, cb){
+    var seg = $(id);
+    seg.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if(!btn) return;
+      var all = seg.querySelectorAll("button");
+      for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed","false");
+      btn.setAttribute("aria-pressed","true");
+      cb(parseInt(btn.dataset[attr], 10));
+    });
+  }
+  (function(){
+    var seg = $("modeSeg");
+    seg.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if(!btn) return;
+      var all = seg.querySelectorAll("button");
+      for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed","false");
+      btn.setAttribute("aria-pressed","true");
+      state.mode = parseInt(btn.dataset.mode,10);
+      state.layout = btn.dataset.layout;
+      modeLabel.textContent = btn.textContent.trim();
+      if(typeof renderUploadTray === "function") renderUploadTray();
+    });
+    var rseg = $("ratioSeg");
+    rseg.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if(!btn) return;
+      var all = rseg.querySelectorAll("button");
+      for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed","false");
+      btn.setAttribute("aria-pressed","true");
+      var parts = btn.dataset.ratio.split("/");
+      state.ratio = btn.dataset.ratio;
+      state.ratioVal = parseInt(parts[0],10)/parseInt(parts[1],10);
+      $("viewport").style.aspectRatio = btn.dataset.ratio;
+      frameWrap.style.maxWidth = (state.ratioVal < 0.8) ? "380px" : (state.ratioVal > 1.5 ? "680px" : "640px");
+    });
+  })();
+  wireSeg("timerSeg", "timer", function(v){ state.timer = v; });
+  $("dateToggle").addEventListener("change", function(e){ state.showDate = e.target.checked; });
+
+  $("mirrorToggle").addEventListener("change", function(e){
+    state.mirror = e.target.checked;
+    video.classList.toggle("mirrored", state.mirror && state.facing === "user");
+  });
+  $("soundToggle").addEventListener("change", function(e){
+    state.sound = e.target.checked;
+    if(state.sound) beep(880, 0.08);
+  });
+
+  /* ---------- Cámara ---------- */
+  function stopStream(){
+    if(state.stream){
+      state.stream.getTracks().forEach(function(t){ t.stop(); });
+      state.stream = null;
+    }
+  }
+  function startCamera(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setStatus("Este navegador no permite usar la cámara aquí. Puedes subir una foto en su lugar.", true);
+      return;
+    }
+    stopStream();
+    btnStart.disabled = true;
+    setStatus("Pidiendo permiso para usar la cámara…");
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: state.facing, width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    }).then(function(stream){
+      state.stream = stream;
+      state.source = "camera";
+      video.srcObject = stream;
+      video.hidden = false;
+      uploadImg.hidden = true;
+      placeholder.style.display = "none";
+      video.classList.toggle("mirrored", state.mirror && state.facing === "user");
+      applyPreviewFilter();
+      recDot.classList.add("show");
+      btnCapture.disabled = false;
+      btnFlip.disabled = false;
+      btnStart.disabled = false;
+      btnStart.lastChild.textContent = " Reiniciar cámara ";
+      setStatus("Cámara encendida. Ajusta tu filtro y tu marco, y dispara cuando quieras.");
+    }).catch(function(err){
+      btnStart.disabled = false;
+      recDot.classList.remove("show");
+      var msg = "No se pudo abrir la cámara.";
+      if(err && (err.name === "NotAllowedError" || err.name === "SecurityError")){
+        msg = "El permiso de cámara fue denegado. Actívalo en los ajustes de tu navegador o sube una foto para usar la cabina.";
+      } else if(err && err.name === "NotFoundError"){
+        msg = "No se encontró ninguna cámara en este dispositivo. Puedes subir una foto en su lugar.";
+      }
+      setStatus(msg, true);
+    });
+  }
+  btnStart.addEventListener("click", function(){ ac(); startCamera(); });
+  btnFlip.addEventListener("click", function(){
+    state.facing = state.facing === "user" ? "environment" : "user";
+    if(state.source === "camera") startCamera();
+  });
+
+  /* ---------- Subir fotos (una o varias, para collage con fotos distintas) ---------- */
+  $("btnUpload").addEventListener("click", function(){ fileInput.click(); });
+  function showUploadedAsMain(idx){
+    if(!state.uploadedImages.length) return;
+    idx=Math.max(0,Math.min(idx,state.uploadedImages.length-1));
+    state.activeUpload=idx;
+    state.source="upload";
+    stopStream();
+    video.hidden=true;
+    recDot.classList.remove("show");
+    uploadImg.hidden=false;
+    placeholder.style.display="none";
+    video.classList.remove("mirrored");
+    uploadImg.style.transform=state.mirror?"scaleX(-1)":"none";
+    uploadImg.src=state.uploadedImages[idx].url;
+    applyPreviewFilter();
+    btnCapture.disabled=false;
+    btnFlip.disabled=true;
+    renderUploadTray();
+  }
+  function renderUploadTray(){
+    var tray=$("uploadTray"), box=$("uploadThumbs");
+    if(!tray||!box) return;
+    var n=state.uploadedImages.length;
+    tray.hidden = n===0;
+    $("uploadCount").textContent = n + (n===1?" foto":" fotos") + " · necesitas " + state.mode + " para esta cuadrícula";
+    box.innerHTML="";
+    state.uploadedImages.forEach(function(entry, idx){
+      var wrap=document.createElement("div"); wrap.className="u-thumb"+(idx===state.activeUpload?" active":"");
+      var im=document.createElement("img"); im.src=entry.url; im.alt="Foto cargada "+(idx+1); im.style.filter=currentFilterCss();
+      im.addEventListener("click", function(){ showUploadedAsMain(idx); });
+      var num=document.createElement("span"); num.className="u-num"; num.textContent=idx+1;
+      var del=document.createElement("button"); del.type="button"; del.className="u-del"; del.textContent="×"; del.setAttribute("aria-label","Quitar foto "+(idx+1));
+      del.addEventListener("click", function(ev){ ev.stopPropagation(); URL.revokeObjectURL(state.uploadedImages[idx].url); state.uploadedImages.splice(idx,1); if(state.activeUpload>=state.uploadedImages.length) state.activeUpload=Math.max(0,state.uploadedImages.length-1); if(state.uploadedImages.length){ showUploadedAsMain(state.activeUpload); } else { renderUploadTray(); uploadImg.hidden=true; placeholder.style.display="flex"; btnCapture.disabled=true; setStatus("Quitaste todas las fotos cargadas. Sube otras o enciende la cámara."); } });
+      wrap.appendChild(im); wrap.appendChild(num); wrap.appendChild(del);
+      if(n>1 && idx>0){ var L=document.createElement("button"); L.type="button"; L.className="u-move u-left"; L.textContent="‹"; L.setAttribute("aria-label","Mover foto "+(idx+1)+" antes"); L.addEventListener("click", function(ev){ ev.stopPropagation(); var t=state.uploadedImages[idx-1]; state.uploadedImages[idx-1]=state.uploadedImages[idx]; state.uploadedImages[idx]=t; state.activeUpload=idx-1; renderUploadTray(); }); wrap.appendChild(L); }
+      if(n>1 && idx<n-1){ var R=document.createElement("button"); R.type="button"; R.className="u-move u-right"; R.textContent="›"; R.setAttribute("aria-label","Mover foto "+(idx+1)+" después"); R.addEventListener("click", function(ev){ ev.stopPropagation(); var t2=state.uploadedImages[idx+1]; state.uploadedImages[idx+1]=state.uploadedImages[idx]; state.uploadedImages[idx]=t2; state.activeUpload=idx+1; renderUploadTray(); }); wrap.appendChild(R); }
+      box.appendChild(wrap);
+    });
+    var hint=$("uploadHint");
+    if(hint){
+      if(state.mode===1) hint.textContent="Modo 1 foto: se usará la foto marcada. Si quieres tira o cuadrícula con fotos distintas, elige Tira o Mosaico en el paso 3 y carga una foto por cada lugar.";
+      else if(n<state.mode) hint.textContent="Te faltan "+(state.mode-n)+" foto(s) para llenar esta cuadrícula con fotos distintas. Toca «Agregar más fotos» y elige las que faltan; si disparas así, el último lugar se repetirá.";
+      else hint.textContent="¡Listo! Tienes fotos distintas para cada lugar de la tira/cuadrícula. El orden de las miniaturas es el orden final. Toca una para verla grande con el filtro, ‹ › para moverla y × para quitarla.";
+    }
+    var mc=$("btnMakeCollage"); if(mc) mc.textContent = state.mode===1 ? "Crear foto con esta imagen" : "Crear tira / collage con estas fotos";
+  }
+  function loadUploadFiles(fileList){
+    var files=[]; for(var i=0;i<fileList.length;i++) files.push(fileList[i]);
+    if(!files.length) return;
+    var loaded=0, failed=0;
+    files.forEach(function(file){
+      var url=URL.createObjectURL(file);
+      var im=new Image();
+      im.onload=function(){
+        state.uploadedImages.push({img:im, url:url});
+        loaded++;
+        if(loaded+failed===files.length){
+          showUploadedAsMain(state.uploadedImages.length-loaded);
+          setStatus(loaded+" foto(s) de tu galería cargadas con el filtro «"+(FILTERS.filter(function(f){return f.id===state.filter;})[0]||FILTERS[0]).name+"» en la vista previa — ese mismo filtro quedará guardado en la foto final. " + (state.mode>1 ? "Usa «Crear tira / collage» para armarla con fotos distintas." : "Dispara o usa el botón de crear para guardarla."));
+        }
+      };
+      im.onerror=function(){ failed++; URL.revokeObjectURL(url); if(loaded+failed===files.length && failed) setStatus("Algunas imágenes no se pudieron cargar. Prueba con otras.", true); };
+      im.src=url;
+    });
+  }
+  fileInput.addEventListener("change", function(){
+    loadUploadFiles(fileInput.files||[]);
+    fileInput.value="";
+  });
+  var _addMore=$("btnAddMorePhotos"); if(_addMore) _addMore.addEventListener("click", function(){ fileInput.click(); });
+  var _clearUp=$("btnClearUploads"); if(_clearUp) _clearUp.addEventListener("click", function(){
+    state.uploadedImages.forEach(function(e){ URL.revokeObjectURL(e.url); });
+    state.uploadedImages=[]; state.activeUpload=0; renderUploadTray();
+    uploadImg.hidden=true; placeholder.style.display="flex"; btnCapture.disabled = state.source==="camera";
+    if(state.source==="upload"){ state.source=null; }
+    setStatus("Fotos cargadas eliminadas de la cabina. Sube otras o enciende la cámara.");
+  });
+  function cropImageToCanvas(img){
+    var target=state.ratioVal, sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0, ow=sw, oh=sh;
+    if(!sw||!sh) return null;
+    if(sw/sh>target){ ow=sh*target; sx=(sw-ow)/2; } else { oh=sw/target; sy=(sh-oh)/2; }
+    var outW=target>=1?960:Math.round(960*target), outH=Math.round(outW/target);
+    var c=document.createElement("canvas"); c.width=outW; c.height=outH;
+    var ctx=c.getContext("2d");
+    ctx.save();
+    if(state.mirror){ ctx.translate(outW,0); ctx.scale(-1,1); }
+    ctx.drawImage(img, sx, sy, ow, oh, 0, 0, outW, outH);
+    ctx.restore();
+    return c;
+  }
+  function buildPhotosFromUploads(total){
+    var photos=[];
+    for(var i=0;i<total;i++){
+      var entry=state.uploadedImages[Math.min(i, state.uploadedImages.length-1)];
+      if(!entry) break;
+      var c=cropImageToCanvas(entry.img);
+      if(c) photos.push(c);
+    }
+    return photos;
+  }
+  function finishCollageFromUploads(){
+    if(!state.uploadedImages.length){ setStatus("Primero sube al menos una foto de tu galería.", true); return; }
+    var total=state.mode;
+    var photos=buildPhotosFromUploads(total);
+    if(!photos.length){ setStatus("No se pudieron preparar esas fotos. Prueba con otras.", true); return; }
+    var snap=snapshotSettings();
+    var finalCanvas=compose(photos, state.frame, snap);
+    addToGallery(finalCanvas, photos.length>1, photos, snap);
+    burstConfetti();
+    if(total>1 && state.uploadedImages.length<total) setStatus("Collage creado, pero te faltaban fotos distintas: se repitió la última para llenar los "+total+" lugares. Agrega más fotos y vuelve a crearlo para que cada lugar tenga la suya.");
+    else setStatus(total>1 ? "¡Collage listo con "+photos.length+" fotos distintas y el filtro aplicado! Está en tu galería; con «Editar» puedes cambiar el filtro después." : "¡Foto lista con el filtro aplicado! Está en tu galería; con «Editar» puedes cambiarlo después.");
+  }
+  var _make=$("btnMakeCollage"); if(_make) _make.addEventListener("click", finishCollageFromUploads);
+  $("mirrorToggle").addEventListener("change", function(){
+    if(state.source === "upload") uploadImg.style.transform = state.mirror ? "scaleX(-1)" : "none";
+  });
+
+  /* ---------- Captura ---------- */
+  function sourceSize(){
+    if(state.source === "camera") return { w: video.videoWidth, h: video.videoHeight, el: video };
+    return { w: uploadImg.naturalWidth, h: uploadImg.naturalHeight, el: uploadImg };
+  }
+  function grabPhoto(){
+    var s = sourceSize();
+    if(!s.w || !s.h) return null;
+    // Recorte centrado según la forma elegida
+    var target = state.ratioVal, sw = s.w, sh = s.h, sx = 0, sy = 0;
+    if(sw/sh > target){ sw = sh * target; sx = (s.w - sw)/2; }
+    else { sh = sw / target; sy = (s.h - sh)/2; }
+    var outW = target >= 1 ? 960 : Math.round(960 * target), outH = Math.round(outW / target);
+    var c = document.createElement("canvas");
+    c.width = outW; c.height = outH;
+    var ctx = c.getContext("2d");
+    var flip = state.mirror && (state.source === "camera" ? state.facing === "user" : true);
+    ctx.save();
+    if(flip){ ctx.translate(outW, 0); ctx.scale(-1, 1); }
+    // Guardamos la foto SIN filtro para poder cambiarlo después en el editor post-foto
+    ctx.drawImage(s.el, sx, sy, sw, sh, 0, 0, outW, outH);
+    ctx.restore();
+    return c;
+  }
+
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function runCountdown(seconds){
+    if(seconds <= 0) return Promise.resolve();
+    countdownEl.classList.add("show");
+    var n = seconds;
+    return new Promise(function(resolve){
+      function tick(){
+        countNum.textContent = n;
+        countNum.style.animation = "none";
+        void countNum.offsetWidth;
+        countNum.style.animation = "";
+        beep(n === 1 ? 1320 : 880, 0.1);
+        if(n <= 0){
+          countdownEl.classList.remove("show");
+          resolve();
+          return;
+        }
+        n--;
+        setTimeout(tick, 950);
+      }
+      tick();
+    });
+  }
+
+  function doFlash(){
+    flashEl.classList.remove("go");
+    void flashEl.offsetWidth;
+    flashEl.classList.add("go");
+  }
+
+  /* ---------- Marcos en el lienzo final ---------- */
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function captionFontFor(styleId, size){
+    var st = textStyleOf(styleId || state.textStyle);
+    return st.canvas.replace("{s}", size || 34);
+  }
+  function compose(photos, frame, opts){
+    if(!opts) opts = snapshotSettings();
+    // Compat: si frame viene como string, úsalo; si no, el de opts
+    if(typeof frame === "string") opts.frame = frame;
+    frame = opts.frame;
+    var pw = photos[0].width, ph = photos[0].height;
+    var isStrip = photos.length > 1;
+    var layout = opts.layout || state.layout;
+    var isGrid = layout === "grid4" || layout === "grid6";
+    var cols = layout === "grid4" ? 2 : (layout === "grid6" ? 3 : 1);
+    var rows = Math.ceil(photos.length / cols);
+    var gap = isStrip ? (typeof opts.photoGap === "number" ? opts.photoGap : 18) : 0;
+    var basePad = (typeof opts.frameWidth === "number" ? opts.frameWidth : 24);
+    var pad = 0, bottomExtra = 0, bg = null;
+    var polaroid = isPolaroidFrame(frame);
+    if(frame === "polaroid"){ pad = basePad; bottomExtra = Math.max(58, basePad*2.4); bg = "#ffffff"; }
+    else if(frame === "polaroid-rosa"){ pad = basePad; bottomExtra = Math.max(58, basePad*2.4); bg = "#ffd6e8"; }
+    else if(frame === "polaroid-negra"){ pad = basePad; bottomExtra = Math.max(58, basePad*2.4); bg = "#171217"; }
+    else if(frame === "polaroid-vintage"){ pad = basePad; bottomExtra = Math.max(58, basePad*2.4); bg = "#f3e5c3"; }
+    else if(frame === "polaroid-mini"){ pad = Math.max(10, basePad-6); bottomExtra = 58; bg = "#ffffff"; }
+    else if(frame === "film"){ pad = basePad; bg = "#0a0a0a"; }
+    else if(frame === "neon"){ pad = basePad; bg = "#12060f"; }
+    else if(frame === "fiesta"){ pad = basePad; bg = "#ff4d5e"; }
+    else if(frame === "dorado"){ pad = basePad; bg = "#241c26"; }
+    else if(isStrip){ pad = basePad; bg = "#ffffff"; }
+    else { pad = basePad; }
+
+    var hasCustomBg = opts.stripBg !== "auto";
+    var hasCaption = !!(opts.customText && opts.customText.trim());
+    if(frame === "none" && (hasCustomBg || hasCaption || isStrip)){
+      if(!bg && isStrip) bg = "#ffffff";
+    }
+    if(hasCaption && !polaroid && bottomExtra < 62) bottomExtra = 62;
+    if(hasCaption && polaroid) bottomExtra = Math.max(bottomExtra, 78);
+    if(!polaroid && !hasCaption && frame==="none" && !isStrip && !hasCustomBg){ pad = 0; bottomExtra = 0; }
+    if(frame==="none" && (hasCustomBg || hasCaption || isStrip)){ pad = basePad; }
+    var sidePad = pad + (frame === "film" ? 30 : 0);
+    var totalPhotoW = cols*pw + gap*(cols-1);
+    var totalPhotoH0 = rows*ph + gap*(rows-1);
+    var W = totalPhotoW + sidePad*2;
+    var H = pad + totalPhotoH0 + bottomExtra + (polaroid ? 10 : pad);
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+
+    if(bg){ ctx.fillStyle = bg; ctx.fillRect(0,0,W,H); }
+    if(hasCustomBg){
+      var bid = opts.stripBg;
+      if(bid === "sunset" || bid === "ocean" || bid === "aurora" || bid === "lavanda"){
+        var gr = ctx.createLinearGradient(0,0,W,H);
+        if(bid === "sunset"){ gr.addColorStop(0,"#ff4d5e"); gr.addColorStop(.5,"#ffb03a"); gr.addColorStop(1,"#ff2e88"); }
+        else if(bid === "aurora"){ gr.addColorStop(0,"#a78bfa"); gr.addColorStop(.5,"#2dd4ee"); gr.addColorStop(1,"#7ee081"); }
+        else if(bid === "lavanda"){ gr.addColorStop(0,"#e3d7ff"); gr.addColorStop(.5,"#ffd6e8"); gr.addColorStop(1,"#cdeffd"); }
+        else { gr.addColorStop(0,"#2dd4ee"); gr.addColorStop(1,"#3a7bd5"); }
+        ctx.fillStyle = gr; ctx.fillRect(0,0,W,H);
+      } else if(bid === "puntos"){
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "#ff2e88";
+        for(var px=14; px<W; px+=30){ for(var py=14; py<H; py+=30){ ctx.beginPath(); ctx.arc(px,py,4.5,0,Math.PI*2); ctx.fill(); } }
+      } else if(bid === "rayas"){
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,W,H);
+        ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+        var rcols = ["#ff4d5e","#2dd4ee","#ffb03a","#7ee081"];
+        for(var rx=-H, ci=0; rx<W+H; rx+=36, ci++){ ctx.fillStyle = rcols[ci%4]; ctx.save(); ctx.translate(rx,0); ctx.rotate(0.6); ctx.fillRect(0,-H,16,H*3); ctx.restore(); }
+        ctx.restore();
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(sidePad-5, pad-5, totalPhotoW+10, totalPhotoH0 + 10);
+      } else if(bid === "corazones"){
+        ctx.fillStyle = "#fff0f5"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "#ff8fb8"; ctx.font = "22px sans-serif"; ctx.textAlign="center";
+        for(var hx=16; hx<W; hx+=36){ for(var hy=20; hy<H; hy+=36){ ctx.fillText("♥", hx, hy); } }
+        ctx.fillStyle = "#fff0f5"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
+      } else if(bid === "navidad"){
+        var ng = ctx.createLinearGradient(0,0,W,H); ng.addColorStop(0,"#991b1b"); ng.addColorStop(1,"#166534");
+        ctx.fillStyle = ng; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.font = "20px sans-serif"; ctx.textAlign="center";
+        for(var nx=14; nx<W; nx+=34){ for(var ny=18; ny<H; ny+=34){ ctx.fillText("❄", nx, ny); } }
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
+      } else if(bid === "boda"){
+        ctx.fillStyle = "#fffaf0"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "#e7c873";
+        for(var bx=12; bx<W; bx+=28){ for(var by=12; by<H; by+=28){ ctx.beginPath(); ctx.arc(bx,by,3.2,0,Math.PI*2); ctx.fill(); } }
+        ctx.fillStyle = "#fffaf0"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
+      } else if(bid === "globos"){
+        ctx.fillStyle = "#eef7ff"; ctx.fillRect(0,0,W,H);
+        var gc = ["#ff8fb8","#7dd7f0","#ffb03a","#b79cff","#7ee081"];
+        for(var gi=0; gi<26; gi++){ ctx.fillStyle = gc[gi%5]; ctx.beginPath(); ctx.arc(Math.random()*W, Math.random()*H, 11, 0, Math.PI*2); ctx.fill(); }
+        ctx.fillStyle = "#eef7ff"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
+      } else if(bid === "nieve"){
+        ctx.fillStyle = "#dbeafe"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "#ffffff"; ctx.font = "18px sans-serif"; ctx.textAlign="center";
+        for(var sx2=14; sx2<W; sx2+=30){ for(var sy2=18; sy2<H; sy2+=30){ ctx.fillText("❄", sx2, sy2); } }
+        ctx.fillStyle = "#eff6ff"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
+      } else if(bid === "confeti"){
+        ctx.fillStyle = "#fff7ee"; ctx.fillRect(0,0,W,H);
+        var cc = ["#ff4d5e","#ffb03a","#2dd4ee","#ff2e88","#7ee081"];
+        for(var k=0;k<90;k++){ ctx.save(); ctx.translate(Math.random()*W, Math.random()*H); ctx.rotate(Math.random()*3); ctx.fillStyle = cc[k%5]; ctx.fillRect(0,0,12,5); ctx.restore(); }
+        ctx.fillStyle = "#fff7ee"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0 + 8);
+      } else {
+        ctx.fillStyle = bid === "custom" ? (opts.stripBgColor || state.stripBgColor) : (BG_SOLID[bid] || "#ffffff");
+        ctx.fillRect(0,0,W,H);
+      }
+    }
+    if(frame === "fiesta"){
+      var colors = ["#ff4d5e","#ffb03a","#2dd4ee","#7ee081","#ff2e88"];
+      var stripeH = 24;
+      for(var x = -H; x < W + H; x += 42){
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0,0,W,stripeH); ctx.clip();
+        ctx.fillStyle = colors[Math.abs(Math.round(x/42)) % colors.length];
+        ctx.fillRect(x, 0, 22, stripeH);
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0,H-stripeH,W,stripeH); ctx.clip();
+        ctx.fillStyle = colors[Math.abs(Math.round(x/42)+2) % colors.length];
+        ctx.fillRect(x, H-stripeH, 22, stripeH);
+        ctx.restore();
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(pad-6, pad-6, totalPhotoW+12, totalPhotoH0 + 12);
+    }
+    var corner = opts.cornerRadius || 0;
+    // Filtro aplicado por píxel sobre una copia: funciona igual en cámara, galería y editor,
+    // también en Safari/iPhone donde ctx.filter se ignora al exportar el canvas.
+    var filteredPhotos = photos.map(function(p){ return getFilteredCanvas(p, opts.filter || state.filter); });
+    filteredPhotos.forEach(function(p, i){
+      var col = isGrid ? (i % cols) : 0;
+      var row = isGrid ? Math.floor(i / cols) : i;
+      var dx = sidePad + col*(pw+gap), dy = pad + row*(ph+gap);
+      ctx.save();
+      if(corner>0){ roundRect(ctx, dx, dy, pw, ph, corner); ctx.clip(); }
+      ctx.drawImage(p, dx, dy);
+      ctx.restore();
+    });
+
+    if(frame === "film"){
+      ctx.fillStyle = "#f5efe4";
+      var holeR = 7, step = 34;
+      for(var y = 16; y < H - 10; y += step){
+        ctx.beginPath(); ctx.arc(20, y, holeR, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W-20, y, holeR, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    if(frame === "neon"){
+      ctx.lineWidth = 7; ctx.strokeStyle = "#ff2e88";
+      ctx.shadowColor = "#ff2e88"; ctx.shadowBlur = 22;
+      roundRect(ctx, 8, 8, W-16, H-16, 18); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3; ctx.strokeStyle = "#2dd4ee";
+      roundRect(ctx, 17, 17, W-34, H-34, 12); ctx.stroke();
+    }
+    if(frame === "dorado"){
+      ctx.lineWidth = 4; ctx.strokeStyle = "#c9a227";
+      ctx.strokeRect(6, 6, W-12, H-12);
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(14, 14, W-28, H-28);
+    }
+    if(polaroid || hasCaption){
+      ctx.fillStyle = frame==="polaroid-negra" && !hasCaption ? "#fdf6ef" : (opts.textColor || state.textColor);
+      ctx.font = captionFontFor(opts.textStyle, 36);
+      ctx.textAlign = "center";
+      var cap = (opts.customText||"").trim() || "★ PHOTOBOOTH ★";
+      if(textStyleOf(opts.textStyle || state.textStyle).upper) cap = cap.toUpperCase();
+      ctx.fillText(cap, W/2, H - 24);
+    }
+    if(opts.showDate){
+      var now = new Date();
+      var meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+      var fecha = now.getDate() + " " + meses[now.getMonth()] + " " + now.getFullYear();
+      ctx.save();
+      ctx.font = "700 22px 'Archivo',sans-serif"; ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(255,170,40,.95)"; ctx.shadowColor="rgba(0,0,0,.6)"; ctx.shadowBlur=6;
+      ctx.fillText(fecha, sidePad + totalPhotoW - 14, pad + totalPhotoH0 - 14);
+      ctx.restore();
+    }
+    // Stickers y letras flotantes sobre las fotos (desde opts para que el editor los conserve)
+    var totalPhotoH = totalPhotoH0;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    (opts.stickers || []).forEach(function(st){
+      ctx.save();
+      ctx.font = "72px sans-serif";
+      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+      ctx.fillText(st.char, sidePad + st.x*totalPhotoW, pad + st.y*totalPhotoH);
+      ctx.restore();
+    });
+    (opts.floatTexts || []).forEach(function(ft){
+      ctx.save();
+      ctx.font = captionFontFor(opts.textStyle, 48);
+      ctx.fillStyle = ft.color || opts.textColor || state.textColor;
+      ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+      var txt = textStyleOf(opts.textStyle || state.textStyle).upper ? ft.text.toUpperCase() : ft.text;
+      ctx.fillText(txt, sidePad + ft.x*totalPhotoW, pad + ft.y*totalPhotoH);
+      ctx.restore();
+    });
+    ctx.textBaseline = "alphabetic";
+    return c;
+  }
+
+  /* ---------- Galería + Editor post-foto ---------- */
+  var shotCount = 0;
+  var galleryEntries = {}; // id -> {photos, settings, el, url, imgEl, linkEl}
+  var entrySeq = 0;
+  function renderEntry(entry){
+    entry.settings.stickers = entry.settings.stickers || [];
+    entry.settings.floatTexts = entry.settings.floatTexts || [];
+    var canvas = compose(entry.photos, entry.settings.frame, entry.settings);
+    if(entry.url) URL.revokeObjectURL(entry.url);
+    entry.canvas = canvas;
+    canvas.toBlob(function(blob){
+      if(!blob) return;
+      entry.url = URL.createObjectURL(blob);
+      entry.imgEl.src = entry.url;
+      entry.linkEl.href = entry.url;
+    }, "image/png");
+    return canvas;
+  }
+  function addToGallery(canvas, isStrip, rawPhotos, settingsSnap){
+    shotCount++; entrySeq++;
+    var id = "e"+entrySeq;
+    var item = document.createElement("div");
+    item.className = "g-item" + (isStrip ? " strip" : "");
+    item.dataset.entryId = id;
+    var img = document.createElement("img");
+    img.alt = isStrip ? "Tira de fotos de la cabina" : "Foto de la cabina";
+    var actions = document.createElement("div");
+    actions.className = "g-actions";
+    var a = document.createElement("a");
+    a.download = "photobooth-" + shotCount + (isStrip ? "-tira" : "") + ".png";
+    a.textContent = "Descargar";
+    var editBtn = document.createElement("button");
+    editBtn.type="button"; editBtn.className="edit-btn"; editBtn.textContent="✏️ Editar";
+    var del = document.createElement("button");
+    del.type = "button"; del.textContent = "Borrar";
+    actions.appendChild(a); actions.appendChild(editBtn); actions.appendChild(del);
+    item.appendChild(img); item.appendChild(actions);
+    galleryGrid.insertBefore(item, galleryGrid.firstChild);
+    var entry = { id:id, photos: rawPhotos || [], settings: settingsSnap || snapshotSettings(), el:item, imgEl:img, linkEl:a, url:null, canvas:canvas };
+    galleryEntries[id]=entry;
+    // Si tenemos fotos crudas, renderizamos desde ellas (permite refiltrar). Si no, usamos el canvas directo.
+    if(rawPhotos && rawPhotos.length){ renderEntry(entry); }
+    else { canvas.toBlob(function(blob){ if(!blob) return; entry.url=URL.createObjectURL(blob); img.src=entry.url; a.href=entry.url; }, "image/png"); }
+    editBtn.addEventListener("click", function(){ openEditor(id); });
+    del.addEventListener("click", function(){ if(entry.url) URL.revokeObjectURL(entry.url); delete galleryEntries[id]; item.remove(); refreshGalleryState(); });
+    refreshGalleryState();
+    return entry;
+  }
+  function refreshGalleryState(){
+    var has = galleryGrid.children.length > 0;
+    galleryEmpty.style.display = has ? "none" : "block";
+    btnClear.disabled = !has;
+  }
+  btnClear.addEventListener("click", function(){
+    Object.keys(galleryEntries).forEach(function(k){ if(galleryEntries[k].url) URL.revokeObjectURL(galleryEntries[k].url); });
+    galleryEntries={};
+    galleryGrid.innerHTML = "";
+    refreshGalleryState();
+  });
+  /* --- Controles de cuadrícula (antes de la foto) --- */
+  function fmtPad(v){ return v===0?"Sin borde": v+" px"; }
+  (function(){
+    var fw=$("frameWidthRange"), go=$("photoGapRange"), cr=$("cornerRange");
+    if(fw){ fw.addEventListener("input", function(){ state.frameWidth=parseInt(fw.value,10); $("frameWidthOut").textContent=fmtPad(state.frameWidth); frameWrap.style.padding = state.frame!=="none" ? "" : ""; }); $("frameWidthOut").textContent=fmtPad(state.frameWidth); }
+    if(go){ go.addEventListener("input", function(){ state.photoGap=parseInt(go.value,10); $("photoGapOut").textContent=state.photoGap+" px"; }); }
+    if(cr){ cr.addEventListener("input", function(){ state.cornerRadius=parseInt(cr.value,10); $("cornerOut").textContent= state.cornerRadius===0?"Rectas": state.cornerRadius<12?"Suaves":"Muy redondas"; }); }
+    var rst=$("btnResetGrid"); if(rst) rst.addEventListener("click", function(){ state.frameWidth=24; state.photoGap=18; state.cornerRadius=0; if(fw) fw.value=24; if(go) go.value=18; if(cr) cr.value=0; $("frameWidthOut").textContent=fmtPad(24); $("photoGapOut").textContent="18 px"; $("cornerOut").textContent="Rectas"; setStatus("Cuadrícula restablecida: marco 24 px, separación 18 px."); });
+  })();
+  /* --- Editor post-foto --- */
+  var editingId=null, editingSettings=null;
+  function buildEditorChips(containerId, items, key, cb){
+    var box=$(containerId); box.innerHTML="";
+    items.forEach(function(item){
+      var b=document.createElement("button"); b.type="button"; b.className="chip"; b.dataset.id=item.id;
+      b.setAttribute("aria-pressed", editingSettings[key]===item.id?"true":"false");
+      if(item.dot){ var d=document.createElement("span"); d.className="dot"; d.style.background=item.dot; b.appendChild(d); }
+      b.appendChild(document.createTextNode(item.name));
+      b.addEventListener("click", function(){ editingSettings[key]=item.id; var all=box.querySelectorAll(".chip"); for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", all[i].dataset.id===item.id?"true":"false"); cb&&cb(); refreshEditorPreview(); });
+      box.appendChild(b);
+    });
+  }
+  function refreshEditorPreview(){
+    if(!editingId || !galleryEntries[editingId]) return;
+    var entry=galleryEntries[editingId];
+    editingSettings.customText=$("editorCaption").value;
+    var c=compose(entry.photos, editingSettings.frame, editingSettings);
+    $("editorPreviewImg").src=c.toDataURL("image/png");
+    c.toBlob(function(blob){ if(!blob) return; var u=URL.createObjectURL(blob); var dl=$("btnEditorDownload"); if(dl.dataset.url) URL.revokeObjectURL(dl.dataset.url); dl.dataset.url=u; dl.href=u; }, "image/png");
+  }
+  function openEditor(id){
+    var entry=galleryEntries[id]; if(!entry || !entry.photos.length){ setStatus("Esta foto antigua no tiene original editable. Toma una nueva para poder editarla después.", true); return; }
+    editingId=id;
+    editingSettings=JSON.parse(JSON.stringify(entry.settings));
+    // asegurar arrays
+    editingSettings.stickers=entry.settings.stickers||[]; editingSettings.floatTexts=entry.settings.floatTexts||[];
+    buildEditorChips("editorFilterChips", FILTERS, "filter");
+    buildEditorChips("editorFrameChips", FRAMES, "frame");
+    buildBgGrouped("editorBgChips", function(){ return editingSettings.stripBg; }, function(bgId){ editingSettings.stripBg=bgId; refreshEditorPreview(); });
+    $("editorCaption").value=editingSettings.customText||"";
+    $("editorFrameWidth").value=editingSettings.frameWidth!=null?editingSettings.frameWidth:24;
+    $("editorFrameWidthOut").textContent=(editingSettings.frameWidth||24)+" px";
+    $("editorGap").value=editingSettings.photoGap!=null?editingSettings.photoGap:18;
+    $("editorGapOut").textContent=(editingSettings.photoGap||18)+" px";
+    var ov=$("editorOverlay"); ov.hidden=false; ov.classList.add("open");
+    refreshEditorPreview();
+  }
+  function closeEditor(){ var ov=$("editorOverlay"); ov.classList.remove("open"); ov.hidden=true; editingId=null; }
+  $("btnCloseEditor").addEventListener("click", closeEditor);
+  $("editorOverlay").addEventListener("click", function(e){ if(e.target===$("editorOverlay")) closeEditor(); });
+  $("editorCaption").addEventListener("input", refreshEditorPreview);
+  $("editorFrameWidth").addEventListener("input", function(e){ editingSettings.frameWidth=parseInt(e.target.value,10); $("editorFrameWidthOut").textContent=editingSettings.frameWidth+" px"; refreshEditorPreview(); });
+  $("editorGap").addEventListener("input", function(e){ editingSettings.photoGap=parseInt(e.target.value,10); $("editorGapOut").textContent=editingSettings.photoGap+" px"; refreshEditorPreview(); });
+  $("btnEditorReplace").addEventListener("click", function(){
+    if(!editingId) return; var entry=galleryEntries[editingId]; entry.settings=JSON.parse(JSON.stringify(editingSettings)); entry.settings.stickers=editingSettings.stickers; entry.settings.floatTexts=editingSettings.floatTexts; renderEntry(entry); closeEditor(); setStatus("¡Foto actualizada! Filtro, marco y cuadrícula nuevos aplicados sin volver a posar.");
+  });
+  $("btnEditorNew").addEventListener("click", function(){
+    if(!editingId) return; var src=galleryEntries[editingId]; var ns=JSON.parse(JSON.stringify(editingSettings)); ns.stickers=editingSettings.stickers; ns.floatTexts=editingSettings.floatTexts; var c=compose(src.photos, ns.frame, ns); addToGallery(c, src.photos.length>1, src.photos, ns); closeEditor(); setStatus("Copia editada guardada en tu galería. La original se queda como estaba.");
+  });
+
+  /* ---------- Disparo principal ---------- */
+  btnCapture.addEventListener("click", function(){
+    if(state.busy || !state.source) return;
+    // Desde la galería no hay poses que esperar: si hay fotos distintas cargadas,
+    // el disparo arma directamente la tira/cuadrícula con una foto por lugar.
+    if(state.source === "upload" && state.uploadedImages.length){
+      finishCollageFromUploads();
+      return;
+    }
+    ac();
+    state.busy = true;
+    btnCapture.disabled = true;
+    btnFlip.disabled = true;
+    var total = state.mode;
+    var photos = [];
+    var firstWait = state.timer;
+
+    function step(i){
+      var waitTime = i === 0 ? firstWait : (state.timer > 0 ? state.timer : 2);
+      if(total > 1){
+        shotBadge.textContent = "Foto " + (i+1) + " de " + total;
+        shotBadge.classList.add("show");
+      }
+      var sc = $("sayCheese");
+      sc.textContent = CHEESES[Math.floor(Math.random()*CHEESES.length)];
+      sc.classList.add("show");
+      return runCountdown(waitTime).then(function(){
+        sc.classList.remove("show");
+        doFlash();
+        shutterSound();
+        var p = grabPhoto();
+        if(p) photos.push(p);
+        return wait(420);
+      }).then(function(){
+        if(i + 1 < total) return step(i + 1);
+      });
+    }
+
+    step(0).then(function(){
+      shotBadge.classList.remove("show");
+      state.busy = false;
+      btnCapture.disabled = false;
+      btnFlip.disabled = state.source !== "camera";
+      if(photos.length){
+        var snap = snapshotSettings();
+        var finalCanvas = compose(photos, state.frame, snap);
+        addToGallery(finalCanvas, photos.length > 1, photos, snap);
+        burstConfetti();
+        setStatus(photos.length > 1
+          ? "¡Lista! Está en tu galería. Toca Editar si quieres cambiar el filtro, el marco o la separación después."
+          : "¡Foto lista! Está en tu galería. Toca Editar para refiltrarla sin volver a posar.");
+      } else {
+        setStatus("No se pudo capturar la imagen. Espera a que la cámara se vea bien e inténtalo de nuevo.", true);
+      }
+    });
+  });
+
+  /* Atajo: barra espaciadora dispara (cuando no se está escribiendo) */
+  document.addEventListener("keydown", function(e){
+    if(e.code === "Space" && !state.busy && state.source &&
+       !/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(document.activeElement.tagName)){
+      e.preventDefault();
+      btnCapture.click();
+    }
+  });
+
+  applyPreviewFilter();
+  updateBgPreview();
+  updateCaptionPreview();
+  refreshGalleryState();
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>
