@@ -90,7 +90,7 @@
   /* ---------- Escenario / marco en vivo ---------- */
   .frame-wrap{margin:0 auto;max-width:640px;transition:background .25s,padding .25s}
   .viewport{position:relative;aspect-ratio:4/3;background:#0b090b;border-radius:14px;overflow:hidden}
-  .viewport video,.viewport img.photo-src{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .viewport video,.viewport img.photo-src{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;touch-action:none;cursor:grab}
   .viewport video.mirrored{transform:scaleX(-1)}
   .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:#e9dfe6;background:
     repeating-linear-gradient(-45deg,#191318 0 22px,#1e1720 22px 44px)}
@@ -382,6 +382,7 @@
         <div class="upload-tray-actions">
           <button class="btn" id="btnAddMorePhotos" type="button">＋ Agregar más fotos</button>
           <button class="btn primary" id="btnMakeCollage" type="button">Crear tira / collage con estas fotos</button>
+          <button class="btn" id="btnCenterPhoto" type="button">⊕ Centrar foto</button>
           <button class="btn" id="btnClearUploads" type="button">Quitar todas</button>
         </div>
       </div>
@@ -455,6 +456,15 @@
           <div class="sticker-grid" id="stickerGrid" role="group" aria-label="Agregar stickers"></div>
           <p class="mini-hint">Los stickers aparecen sobre la foto: arrástralos con el dedo o el mouse para moverlos y haz doble toque / doble clic para quitar uno.</p>
           <button class="btn" id="btnClearStickers" type="button" disabled>Quitar todos los stickers</button>
+          <div class="toggle-row" style="margin-top:10px">
+            <div>
+              <div class="t-name">Stickers a tono con el filtro</div>
+              <div class="t-desc">Ti&ntilde;e los stickers con el mismo efecto de la foto, para que no se vean fuera de onda. Apagado, quedan con sus colores originales.</div>
+            </div>
+            <span class="switch">
+              <input type="checkbox" id="stickerToneToggle" aria-label="Stickers a tono con el filtro">
+            </span>
+          </div>
         </div>
 
         <div class="field">
@@ -729,8 +739,9 @@
     stream: null,
     facing: "user",
     source: null,      // "camera" | "upload"
-    uploadedImages: [], // [{img, url}] fotos distintas cargadas desde la galería
+    uploadedImages: [], // [{img, url, pos}] fotos distintas cargadas desde la galería
     activeUpload: 0,
+    camPos: {x:50, y:50}, // encuadre de la cámara en la vista previa (porcentaje de object-position)
     busy: false,
     shots: [],
     stripBg: "auto",
@@ -739,6 +750,7 @@
     textColor: "#241722",
     textStyle: "divertido",
     stickers: [],
+    stickersTinted: false,
     floatTexts: [],
     theme: "none",
     template: "none",
@@ -758,6 +770,7 @@
       customText: state.customText, textColor: state.textColor, textStyle: state.textStyle, titleTop: state.titleTop,
       layout: state.layout, frameWidth: state.frameWidth, photoGap: state.photoGap, cornerRadius: state.cornerRadius,
       showDate: state.showDate,
+      stickersTinted: state.stickersTinted,
       stickers: state.stickers.map(function(s){ return {char:s.char,x:s.x,y:s.y}; }),
       floatTexts: state.floatTexts.map(function(s){ return {text:s.text,x:s.x,y:s.y,color:s.color}; })
     };
@@ -851,6 +864,7 @@
     for(var j=0;j<FILTERS.length;j++) if(FILTERS[j].id === state.filter) def = FILTERS[j];
     var vo = $("vignetteOverlay");
     if(vo) vo.style.opacity = (def && def.px && def.px.vignette) ? String(def.px.vignette) : "0";
+    applyStickerTone();
   }
   /* ---------- Filtros reales por píxel (no dependen de ctx.filter, que Safari/iPhone ignora al guardar) ---------- */
   function parseFilterOps(css){
@@ -928,6 +942,40 @@
       ctx.putImageData(imgData,0,0);
     }catch(e){ /* si algo falla, devolvemos la copia sin filtrar en vez de romper la foto */ }
     return c;
+  }
+  /* Stickers a tono con el filtro: el emoji se dibuja en un canvas fuera de
+     pantalla y se pasa por el mismo pipeline de pixeles que las fotos
+     (getFilteredCanvas, nunca ctx.filter), asi la vista previa y la foto
+     guardada se ven igual. Apagado, el sticker queda con sus colores. */
+  var TINT_SIZE = 96;
+  function tintedStickerCanvas(char, filterId){
+    var c = document.createElement("canvas"); c.width = TINT_SIZE; c.height = TINT_SIZE;
+    var x = c.getContext("2d");
+    x.font = "72px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText(char, TINT_SIZE/2, TINT_SIZE/2);
+    return getFilteredCanvas(c, filterId);
+  }
+  function applyStickerTone(){
+    var on = !!state.stickersTinted;
+    var els = stickerLayer.querySelectorAll(".sticker-el");
+    for(var i=0;i<els.length;i++){
+      var el = els[i], ch = el.dataset.char || el.textContent;
+      if(on){
+        var url = tintedStickerCanvas(ch, state.filter).toDataURL();
+        var img = el.querySelector("img");
+        if(!img){
+          el.textContent = "";
+          img = document.createElement("img");
+          img.alt = "";
+          img.style.width = "46px"; img.style.height = "46px"; img.style.display = "block";
+          img.setAttribute("draggable", "false");
+          el.appendChild(img);
+        }
+        img.src = url;
+      } else if(el.querySelector("img")){
+        el.textContent = ch;
+      }
+    }
   }
   buildChips("filterChips", FILTERS, "filter", applyPreviewFilter);
   buildChips("frameChips", FRAMES, "frame", function(id){ frameWrap.dataset.frame = id; updateBgPreview(); updateCaptionPreview(); });
@@ -1180,12 +1228,13 @@
     var item = { char: char, x: 0.18 + (decoSeq % 4) * 0.2, y: 0.2 + (decoSeq % 3) * 0.25 };
     state.stickers.push(item);
     var el = document.createElement("div");
-    el.className = "sticker-el"; el.textContent = char;
+    el.className = "sticker-el"; el.textContent = char; el.dataset.char = char;
     el.style.left = (item.x*100)+"%"; el.style.top = (item.y*100)+"%";
     el.title = "Arrástrame · doble toque para quitar";
     stickerLayer.appendChild(el);
     makeDraggable(el, item);
     $("btnClearStickers").disabled = false;
+    applyStickerTone();
   }
   (function(){
     var grid = $("stickerGrid");
@@ -1266,6 +1315,10 @@
   })();
   wireSeg("timerSeg", "timer", function(v){ state.timer = v; });
   $("dateToggle").addEventListener("change", function(e){ state.showDate = e.target.checked; });
+  $("stickerToneToggle").addEventListener("change", function(e){
+    state.stickersTinted = e.target.checked;
+    applyStickerTone();
+  });
 
   $("mirrorToggle").addEventListener("change", function(e){
     state.mirror = e.target.checked;
@@ -1303,6 +1356,7 @@
       placeholder.style.display = "none";
       video.classList.toggle("mirrored", state.mirror && state.facing === "user");
       applyPreviewFilter();
+      applyPosToPreview();
       recDot.classList.add("show");
       btnCapture.disabled = false;
       btnFlip.disabled = false;
@@ -1342,6 +1396,7 @@
     video.classList.remove("mirrored");
     uploadImg.style.transform=state.mirror?"scaleX(-1)":"none";
     uploadImg.src=state.uploadedImages[idx].url;
+    applyPosToPreview();
     applyPreviewFilter();
     btnCapture.disabled=false;
     btnFlip.disabled=true;
@@ -1368,9 +1423,9 @@
     });
     var hint=$("uploadHint");
     if(hint){
-      if(state.mode===1) hint.textContent="Modo 1 foto: se usará la foto marcada. Si quieres tira o cuadrícula con fotos distintas, elige Tira o Mosaico en el paso 3 y carga una foto por cada lugar.";
+      if(state.mode===1) hint.textContent="Modo 1 foto: se usará la foto marcada. Arrastra la foto grande para acomodarla en su lugar. Si quieres tira o cuadrícula con fotos distintas, elige Tira o Mosaico en el paso 3 y carga una foto por cada lugar.";
       else if(n<state.mode) hint.textContent="Te faltan "+(state.mode-n)+" foto(s) para llenar esta cuadrícula con fotos distintas. Toca «Agregar más fotos» y elige las que faltan; si disparas así, el último lugar se repetirá.";
-      else hint.textContent="¡Listo! Tienes fotos distintas para cada lugar de la tira/cuadrícula. El orden de las miniaturas es el orden final. Toca una para verla grande con el filtro, ‹ › para moverla y × para quitarla.";
+      else hint.textContent="¡Listo! Tienes fotos distintas para cada lugar de la tira/cuadrícula. El orden de las miniaturas es el orden final. Toca una para verla grande con el filtro, ‹ › para moverla y × para quitarla. Arrastra la foto grande para acomodarla en su lugar.";
     }
     var mc=$("btnMakeCollage"); if(mc) mc.textContent = state.mode===1 ? "Crear foto con esta imagen" : "Crear tira / collage con estas fotos";
   }
@@ -1382,7 +1437,7 @@
       var url=URL.createObjectURL(file);
       var im=new Image();
       im.onload=function(){
-        state.uploadedImages.push({img:im, url:url});
+        state.uploadedImages.push({img:im, url:url, pos:{x:50, y:50}});
         loaded++;
         if(loaded+failed===files.length){
           showUploadedAsMain(state.uploadedImages.length-loaded);
@@ -1405,10 +1460,13 @@
     if(state.source==="upload"){ state.source=null; }
     setStatus("Fotos cargadas eliminadas de la cabina. Sube otras o enciende la cámara.");
   });
-  function cropImageToCanvas(img){
+  function cropImageToCanvas(img, pos){
     var target=state.ratioVal, sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0, ow=sw, oh=sh;
     if(!sw||!sh) return null;
     if(sw/sh>target){ ow=sh*target; sx=(sw-ow)/2; } else { oh=sw/target; sy=(sh-oh)/2; }
+    // Desplazamiento guardado por foto (porcentaje de object-position): mueve la
+    // ventana de recorte dentro de lo que sobra, sin dejar huecos nunca.
+    if(pos){ sx=Math.max(0,Math.min(sw-ow,(sw-ow)*pos.x/100)); sy=Math.max(0,Math.min(sh-oh,(sh-oh)*pos.y/100)); }
     var outW=target>=1?960:Math.round(960*target), outH=Math.round(outW/target);
     var c=document.createElement("canvas"); c.width=outW; c.height=outH;
     var ctx=c.getContext("2d");
@@ -1423,7 +1481,7 @@
     for(var i=0;i<total;i++){
       var entry=state.uploadedImages[Math.min(i, state.uploadedImages.length-1)];
       if(!entry) break;
-      var c=cropImageToCanvas(entry.img);
+      var c=cropImageToCanvas(entry.img, posOf(entry));
       if(c) photos.push(c);
     }
     return photos;
@@ -1441,6 +1499,59 @@
     else setStatus(total>1 ? "¡Collage listo con "+photos.length+" fotos distintas y el filtro aplicado! Está en tu galería; con «Editar» puedes cambiar el filtro después." : "¡Foto lista con el filtro aplicado! Está en tu galería; con «Editar» puedes cambiarlo después.");
   }
   var _make=$("btnMakeCollage"); if(_make) _make.addEventListener("click", finishCollageFromUploads);
+  /* ---------- Acomodar la foto en su lugar (arrastrar en la vista previa) ---------- */
+  // La posicion se guarda como porcentaje de object-position (50/50 = centrada).
+  // El mismo porcentaje mueve la ventana de recorte en el lienzo, asi lo que se
+  // ve en la vista previa es exactamente lo que queda guardado.
+  function posOf(entry){ return entry.pos || (entry.pos = {x:50, y:50}); }
+  function applyPosToPreview(){
+    if(state.source === "upload" && state.uploadedImages.length){
+      var p = posOf(state.uploadedImages[state.activeUpload]);
+      uploadImg.style.objectPosition = p.x + "% " + p.y + "%";
+    } else if(state.source === "camera"){
+      video.style.objectPosition = state.camPos.x + "% " + state.camPos.y + "%";
+    }
+  }
+  function enablePhotoDrag(el, getPos){
+    el.addEventListener("pointerdown", function(ev){
+      if(el.hidden) return;
+      var rect = el.getBoundingClientRect();
+      var iw = el.naturalWidth || el.videoWidth, ih = el.naturalHeight || el.videoHeight;
+      if(!iw || !ih) return;
+      var s = Math.max(rect.width / iw, rect.height / ih); // escala del ajuste cover
+      var slackX = iw * s - rect.width, slackY = ih * s - rect.height;
+      if(slackX < 2 && slackY < 2) return; // la foto ya cabe exacta: no hay nada que mover
+      var p0 = {x: getPos().x, y: getPos().y};
+      var startX = ev.clientX, startY = ev.clientY;
+      ev.preventDefault();
+      try{ el.setPointerCapture(ev.pointerId); }catch(e){}
+      function move(e){
+        var dx = e.clientX - startX, dy = e.clientY - startY;
+        var pos = getPos();
+        pos.x = Math.max(0, Math.min(100, p0.x - dx * 100 / Math.max(slackX, 1)));
+        pos.y = Math.max(0, Math.min(100, p0.y - dy * 100 / Math.max(slackY, 1)));
+        applyPosToPreview();
+      }
+      function up(){ el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); }
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+    });
+  }
+  enablePhotoDrag(uploadImg, function(){ return state.uploadedImages.length ? posOf(state.uploadedImages[state.activeUpload]) : {x:50, y:50}; });
+  enablePhotoDrag(video, function(){ return state.camPos; });
+  var _center = $("btnCenterPhoto");
+  if(_center) _center.addEventListener("click", function(){
+    if(state.source === "upload" && state.uploadedImages.length){
+      var p = posOf(state.uploadedImages[state.activeUpload]); p.x = 50; p.y = 50;
+      applyPosToPreview();
+      setStatus("Foto centrada de nuevo. Arrastra la foto grande para acomodarla donde quieras.");
+    } else if(state.source === "camera"){
+      state.camPos = {x:50, y:50};
+      applyPosToPreview();
+      setStatus("Encuadre de la cámara centrado.");
+    }
+  });
   $("mirrorToggle").addEventListener("change", function(){
     if(state.source === "upload") uploadImg.style.transform = state.mirror ? "scaleX(-1)" : "none";
   });
@@ -1457,6 +1568,8 @@
     var target = state.ratioVal, sw = s.w, sh = s.h, sx = 0, sy = 0;
     if(sw/sh > target){ sw = sh * target; sx = (s.w - sw)/2; }
     else { sh = sw / target; sy = (s.h - sh)/2; }
+    // Encuadre de cámara movido con el dedo en la vista previa (si lo hay).
+    if(state.source === "camera"){ sx = Math.max(0, Math.min(s.w - sw, (s.w - sw) * state.camPos.x / 100)); sy = Math.max(0, Math.min(s.h - sh, (s.h - sh) * state.camPos.y / 100)); }
     var outW = target >= 1 ? 960 : Math.round(960 * target), outH = Math.round(outW / target);
     var c = document.createElement("canvas");
     c.width = outW; c.height = outH;
@@ -1708,11 +1821,20 @@
     var totalPhotoH = totalPhotoH0;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     (opts.stickers || []).forEach(function(st){
-      ctx.save();
-      ctx.font = "72px sans-serif";
-      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-      ctx.fillText(st.char, sidePad + st.x*totalPhotoW, pad + st.y*totalPhotoH);
-      ctx.restore();
+      var cx = sidePad + st.x*totalPhotoW, cy = pad + st.y*totalPhotoH;
+      if(opts.stickersTinted){
+        var tc = tintedStickerCanvas(st.char, opts.filter || state.filter);
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+        ctx.drawImage(tc, cx - TINT_SIZE/2, cy - TINT_SIZE/2);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.font = "72px sans-serif";
+        ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+        ctx.fillText(st.char, cx, cy);
+        ctx.restore();
+      }
     });
     (opts.floatTexts || []).forEach(function(ft){
       ctx.save();
