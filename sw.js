@@ -1,6 +1,6 @@
 /* Photobooth — service worker: la primera visita con internet guarda
    la cabina en el teléfono; después funciona sin conexión. */
-var CACHE = 'photobooth-v1';
+var CACHE = 'photobooth-v2';
 var CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {

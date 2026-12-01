@@ -126,6 +126,7 @@
   .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
   .flash.go{animation:flashA .45s ease-out}
   @keyframes flashA{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+  .vignette-overlay{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(20,8,10,.55) 100%);transition:opacity .25s}
   .countdown{position:absolute;inset:0;display:none;place-items:center;z-index:7;pointer-events:none}
   .countdown.show{display:grid}
   .countdown span{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(80px,18vw,150px);color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.65);animation:pop .9s ease}
@@ -317,7 +318,7 @@
         </div>
         <h1>Photobooth</h1>
       </div>
-      <p class="sub">Tu cabina de fotos para cada ocasión: elige un tema de evento —boda, cumpleaños, Navidad, amor y amistad—, tu cuadrícula, tu formato Polaroid y decórala con stickers y tus propias letras.</p>
+      <p class="sub">Tu cabina de fotos para cada ocasión: elige un tema de evento o una plantilla lista —boda, cumpleaños, Navidad, XV años, viaje—, tu cuadrícula, tu formato Polaroid y decórala con stickers y tus propias letras.</p>
     </div>
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   </header>
@@ -330,6 +331,7 @@
         <div class="viewport" id="viewport">
           <video id="video" autoplay playsinline muted></video>
           <img id="uploadImg" class="photo-src" alt="Foto subida para usar en la cabina" hidden>
+          <div class="vignette-overlay" id="vignetteOverlay" aria-hidden="true"></div>
           <div class="placeholder" id="placeholder">
             <span class="big-ico" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="#ffb03a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
@@ -395,6 +397,14 @@
         <p class="desc">Un toque y la cabina se viste sola: fondo, marco, letra, color y frase listos para la ocasión. Puedes ajustar todo después a tu gusto, incluso después de tomar la foto.</p>
         <div class="theme-grid" id="themeGrid" role="group" aria-label="Elegir tema de evento"></div>
         <p class="mini-hint" id="themeHint">Sin tema: tú eliges cada detalle por separado.</p>
+      </section>
+
+      <section class="card panel" aria-label="Plantillas listas para usar">
+        <span class="step-badge"><i>✦</i> Plantillas listas</span>
+        <h2>🖼️ Plantillas</h2>
+        <p class="desc">Diseños prearmados: eligen por ti la cuadrícula, el marco, el fondo, el filtro y el texto. Funcionan con la cámara y con fotos de tu galería, una o varias según la plantilla.</p>
+        <div class="theme-grid" id="templateGrid" role="group" aria-label="Elegir plantilla"></div>
+        <p class="mini-hint" id="templateHint">Sin plantilla: tú eliges cada detalle por separado.</p>
       </section>
 
       <section class="card panel" aria-label="Filtros y marcos antes de la foto">
@@ -480,6 +490,7 @@
             <button data-mode="4" data-layout="strip" aria-pressed="false">Tira ×4</button>
             <button data-mode="4" data-layout="grid4" aria-pressed="false">Mosaico 2×2</button>
             <button data-mode="6" data-layout="grid6" aria-pressed="false">Mosaico 3×2</button>
+            <button data-mode="12" data-layout="grid12" aria-pressed="false">Mosaico 3×4</button>
           </div>
         </div>
         <div class="slider-block" aria-label="Ajustes finos de la cuadrícula">
@@ -501,7 +512,7 @@
             <div class="range-ticks"><span>Rectas</span><span>Redondeadas</span></div>
             <p>Redondea las esquinas interiores en la imagen final. Se nota más con fondos de color.</p>
           </div>
-          <div class="layout-hint"><div><strong>Tira vertical</strong>Separación vertical entre fotos.</div><div><strong>Mosaico 2×2 / 3×2</strong>La misma distancia aplica en filas y columnas.</div></div>
+          <div class="layout-hint"><div><strong>Tira vertical</strong>Separación vertical entre fotos.</div><div><strong>Mosaico 2×2 / 3×2 / 3×4</strong>La misma distancia aplica en filas y columnas. El 3×4 son 12 fotos.</div></div>
           <button class="btn" id="btnResetGrid" type="button" style="margin-top:12px">Restablecer cuadrícula</button>
         </div>
         <div class="field" style="margin-top:16px">
@@ -620,7 +631,10 @@
     {id:"sepia",   name:"Sepia",    css:"sepia(.75) contrast(1.05) brightness(1.02)", dot:"linear-gradient(135deg,#e6c98f,#8a5a2b)"},
     {id:"vintage", name:"Vintage",  css:"sepia(.42) contrast(1.08) brightness(.92) saturate(.78)", dot:"linear-gradient(135deg,#d9b382,#7a8b6f)"},
     {id:"soft",    name:"Suave",    css:"brightness(1.12) saturate(.88) contrast(.9)", dot:"linear-gradient(135deg,#ffe3ec,#cdb4db)"},
-    {id:"pop",     name:"Pop",      css:"saturate(1.9) contrast(1.22) brightness(1.06)", dot:"linear-gradient(135deg,#2dd4ee,#ff2e88)"}
+    {id:"pop",     name:"Pop",      css:"saturate(1.9) contrast(1.22) brightness(1.06)", dot:"linear-gradient(135deg,#2dd4ee,#ff2e88)"},
+    {id:"polaroid600", name:"Polaroid 600", css:"sepia(.28) saturate(1.12) contrast(.92) brightness(1.06)", dot:"linear-gradient(135deg,#f3e5c3,#d9a05b)", px:{fade:10, warm:6, vignette:.45}},
+    {id:"sx70",    name:"Polaroid SX-70", css:"sepia(.38) saturate(.95) contrast(.85) brightness(1.08)", dot:"linear-gradient(135deg,#fde8d0,#c98d5f)", px:{fade:16, warm:9, vignette:.6}},
+    {id:"polaroidbn", name:"Polaroid B/N", css:"grayscale(1) sepia(.18) contrast(1.05) brightness(1.04)", dot:"linear-gradient(135deg,#f5efe4,#8a7a63)", px:{fade:8, warm:5, vignette:.5}}
   ];
   var STRIP_BGS = [
     {id:"auto",    name:"Según marco", cat:"Esenciales", dot:"linear-gradient(135deg,#ddd,#999)"},
@@ -644,9 +658,12 @@
     {id:"boda",    name:"Boda dorado", cat:"Temáticos", dot:"linear-gradient(135deg,#fffaf0,#e7c873)"},
     {id:"globos",  name:"Globos", cat:"Temáticos", dot:"linear-gradient(135deg,#cdeffd,#ffd6e8)"},
     {id:"nieve",   name:"Nieve", cat:"Temáticos", dot:"linear-gradient(135deg,#dbeafe,#ffffff)"},
+    {id:"crema",   name:"Crema retro", cat:"Esenciales", dot:"#f5e6c8"},
+    {id:"durazno", name:"Durazno", cat:"Esenciales", dot:"#ffe3c2"},
+    {id:"floral",  name:"Floral", cat:"Temáticos", dot:"linear-gradient(135deg,#fdf3f8,#f9a8d4)"},
     {id:"custom",  name:"Mi color", cat:"Esenciales", dot:"#ffd6e8"}
   ];
-  var BG_SOLID = {blanco:"#ffffff",negro:"#111111",rosa:"#ffd6e8",menta:"#c8f2dc",cielo:"#cdeffd",lila:"#e3d7ff",amarillo:"#ffedb3",coral:"#ff6b6b",puntos:"#ffffff",rayas:"#ffffff",confeti:"#fff7ee",corazones:"#fff0f5",navidad:"#7f1d1d",boda:"#fffaf0",globos:"#eef7ff",nieve:"#eff6ff",aurora:"#c4b5fd",lavanda:"#e9d5ff"};
+  var BG_SOLID = {blanco:"#ffffff",negro:"#111111",rosa:"#ffd6e8",menta:"#c8f2dc",cielo:"#cdeffd",lila:"#e3d7ff",amarillo:"#ffedb3",coral:"#ff6b6b",puntos:"#ffffff",rayas:"#ffffff",confeti:"#fff7ee",corazones:"#fff0f5",navidad:"#7f1d1d",boda:"#fffaf0",globos:"#eef7ff",nieve:"#eff6ff",aurora:"#c4b5fd",lavanda:"#e9d5ff",crema:"#f5e6c8",durazno:"#ffe3c2",floral:"#fdf3f8"};
   var STICKERS = ["★","♥","✿","☀","👑","🎉","🎈","🎂","🌸","⭐","💖","✨","🦋","🍓","🍦","🎵","💍","🥂","🎄","❄","🎁","🧁","🎓","👰","🤵","💐","🍾","🪅"];
   var FRAMES = [
     {id:"none",     name:"Sin marco"},
@@ -679,7 +696,24 @@
     {id:"amor", ico:"💖", name:"Amor y amistad", desc:"Corazones y rosa", bg:"corazones", frame:"polaroid-rosa", filter:"soft", font:"romantica", color:"#a4133c", caption:"¡Feliz Día del Amor y la Amistad! 💖", hint:"Tema Amor y amistad: Polaroid rosa, corazones y letra romántica."},
     {id:"graduacion", ico:"🎓", name:"Graduación", desc:"Logro y celebración", bg:"boda", frame:"dorado", filter:"normal", font:"clasica", color:"#5c4303", caption:"¡Lo logramos! 🎓", hint:"Tema Graduación: dorado clásico para celebrar el logro."},
     {id:"halloween", ico:"🎃", name:"Halloween", desc:"Oscuro y divertido", bg:"negro", frame:"neon", filter:"noir", font:"poster", color:"#ff7b00", caption:"¡Dulce o truco! 🎃", hint:"Tema Halloween: fondo negro, neón y blanco y negro dramático."},
-    {id:"anonuevo", ico:"🥂", name:"Año Nuevo", desc:"Brillo y brindis", bg:"negro", frame:"dorado", filter:"pop", font:"poster", color:"#e7c873", caption:"¡Feliz Año Nuevo! 🥂", hint:"Tema Año Nuevo: negro y dorado con mucho brillo."}
+    {id:"anonuevo", ico:"🥂", name:"Año Nuevo", desc:"Brillo y brindis", bg:"negro", frame:"dorado", filter:"pop", font:"poster", color:"#e7c873", caption:"¡Feliz Año Nuevo! 🥂", hint:"Tema Año Nuevo: negro y dorado con mucho brillo."},
+    {id:"retro", ico:"🕰️", name:"Retro", desc:"Cálido y deslavado, como antes", bg:"crema", frame:"polaroid-vintage", filter:"polaroid600", font:"clasica", color:"#6b5320", caption:"¡Qué tiempos aquellos! 🕰️", hint:"Tema Retro: Polaroid vintage con el look Polaroid 600, cálido y deslavado. Perfecto con la fecha impresa."},
+    {id:"fiesta", ico:"🎉", name:"Fiesta", desc:"Confeti y colores vivos", bg:"confeti", frame:"fiesta", filter:"pop", font:"redonda", color:"#c2185b", caption:"¡A celebrar! 🎉", hint:"Tema Fiesta: confeti, marco de fiesta y colores pop."},
+    {id:"xv", ico:"👑", name:"XV Años", desc:"Rosa, dorado y romántico", bg:"rosa", frame:"dorado", filter:"soft", font:"romantica", color:"#a4133c", caption:"¡Mis XV Años! 👑", hint:"Tema XV Años: rosa y dorado con letra romántica. Cambia la frase por el nombre de la quinceañera."},
+    {id:"bebe", ico:"👶", name:"Bebé", desc:"Suave y tierno", bg:"durazno", frame:"polaroid-rosa", filter:"soft", font:"manuscrita", color:"#7a4a2b", caption:"¡Bienvenido, bebé! 👶", hint:"Tema Bebé: tonos suaves y Polaroid rosa para el primer recuerdo."},
+    {id:"viaje", ico:"✈️", name:"Viaje", desc:"Océano y aventura", bg:"ocean", frame:"film", filter:"vivid", font:"poster", color:"#ffffff", caption:"¡De viaje! ✈️", hint:"Tema Viaje: océano y película, con colores vivos de postal."},
+    {id:"elegante", ico:"✨", name:"Elegante dorado", desc:"Marfil y dorado de gala", bg:"boda", frame:"dorado", filter:"warm", font:"elegante", color:"#8a6d1b", caption:"Una noche inolvidable ✨", hint:"Tema Elegante dorado: marfil y dorado para una noche de gala."},
+    {id:"pastel", ico:"🍰", name:"Pastel", desc:"Lavanda y dulzura", bg:"lavanda", frame:"polaroid", filter:"soft", font:"redonda", color:"#7c5cbf", caption:"¡Dulce momento! 🍰", hint:"Tema Pastel: lavanda suave con Polaroid clásica."},
+    {id:"neon", ico:"🌃", name:"Neón", desc:"Noche, luz y color", bg:"negro", frame:"neon", filter:"pop", font:"poster", color:"#2dd4ee", caption:"¡Noche de neón! 🌃", hint:"Tema Neón: fondo negro, marco neón y colores pop."},
+    {id:"floral", ico:"🌸", name:"Floral", desc:"Flores y romance", bg:"floral", frame:"polaroid", filter:"warm", font:"romantica", color:"#8e1f4d", caption:"¡Floreciendo! 🌸", hint:"Tema Floral: fondo de flores con Polaroid y letra romántica."}
+  ];
+  var TEMPLATES = [
+    {id:"revista", ico:"📰", name:"Revista", desc:"Portada con título grande", layout:"single", mode:1, modeLabel:"1 foto", ratio:"3/4", frame:"none", bg:"negro", filter:"vivid", font:"poster", color:"#ffffff", caption:"¡La portada eres tú!", titleTop:"¡PHOTOBOOTH!", hint:"Plantilla Revista: foto vertical 3:4 con título grande arriba, como portada de revista."},
+    {id:"postal", ico:"✉️", name:"Postal", desc:"Una foto con saludo", layout:"single", mode:1, modeLabel:"1 foto", ratio:"4/3", frame:"polaroid", bg:"blanco", filter:"warm", font:"manuscrita", color:"#3a2b33", caption:"¡Saludos!", hint:"Plantilla Postal: una foto estilo Polaroid con saludo al pie."},
+    {id:"recuerdo", ico:"🕰️", name:"Recuerdo", desc:"Fecha y frase para guardar", layout:"single", mode:1, modeLabel:"1 foto", ratio:"4/3", frame:"polaroid-vintage", bg:"boda", filter:"polaroid600", font:"clasica", color:"#6b5320", caption:"Un día para recordar", showDate:true, hint:"Plantilla Recuerdo: Polaroid vintage con el look Polaroid 600 y la fecha de hoy impresa."},
+    {id:"polaroid", ico:"📷", name:"Polaroid clásica", desc:"Una foto grande con pie para escribir", layout:"single", mode:1, modeLabel:"1 foto", ratio:"1/1", frame:"polaroid", bg:"blanco", filter:"polaroid600", font:"notas", color:"#3a2b33", caption:"★ PHOTOBOOTH ★", hint:"Plantilla Polaroid clásica: foto cuadrada con el marco Polaroid y pie para escribir."},
+    {id:"tiradoble", ico:"🎞️", name:"Tira doble", desc:"Dos fotos, una encima de otra", layout:"strip", mode:2, modeLabel:"Tira ×2", ratio:"4/3", frame:"none", bg:"rosa", filter:"vivid", font:"redonda", color:"#c2185b", caption:"¡Doble diversión!", hint:"Plantilla Tira doble: dos fotos con fondo rosa. Sube dos fotos distintas o dispara dos veces."},
+    {id:"collage", ico:"🧩", name:"Collage libre", desc:"Mosaico de 6 fotos con color", layout:"grid6", mode:6, modeLabel:"Mosaico 3×2", ratio:"1/1", frame:"none", bg:"confeti", filter:"normal", font:"divertido", color:"#241722", caption:"¡Nuestro collage!", hint:"Plantilla Collage libre: mosaico de 6 fotos cuadradas sobre confeti. Sube 6 fotos distintas o dispara 6 veces."}
   ];
   var POSES = ["Haz como que te ríes de un chiste buenísimo 😂","Caras serias, como portada de disco 🎤","Todos señalando a la cámara 👉","Salto congelado: ¡a la cuenta de tres! 🦘","Corazoncito con las manos 🫶","Pose de superhéroe 🦸","Guiño y pulgar arriba 😉👍","Cara de sorpresa total 😲","Abrazo grupal apretado 🤗","Imita una estatua famosa 🗽","Todos con gafas imaginarias 😎","La foto 'seria' que nadie aguanta 🤭"];
   var CHEESES = ["¡Di queso! 🧀","¡Sonríe! 😄","¡Whisky! 🥃","¡Patata! 🥔","¡A reír! 😂","¡Esa sonrisa! ✨"];
@@ -707,6 +741,8 @@
     stickers: [],
     floatTexts: [],
     theme: "none",
+    template: "none",
+    titleTop: "",
     layout: "single",
     ratio: "4/3",
     ratioVal: 4/3,
@@ -719,7 +755,7 @@
   function snapshotSettings(){
     return {
       filter: state.filter, frame: state.frame, stripBg: state.stripBg, stripBgColor: state.stripBgColor,
-      customText: state.customText, textColor: state.textColor, textStyle: state.textStyle,
+      customText: state.customText, textColor: state.textColor, textStyle: state.textStyle, titleTop: state.titleTop,
       layout: state.layout, frameWidth: state.frameWidth, photoGap: state.photoGap, cornerRadius: state.cornerRadius,
       showDate: state.showDate,
       stickers: state.stickers.map(function(s){ return {char:s.char,x:s.x,y:s.y}; }),
@@ -811,6 +847,10 @@
     uploadImg.style.filter = css;
     var thumbs = document.querySelectorAll(".u-thumb img");
     for(var i=0;i<thumbs.length;i++) thumbs[i].style.filter = css;
+    var def = null;
+    for(var j=0;j<FILTERS.length;j++) if(FILTERS[j].id === state.filter) def = FILTERS[j];
+    var vo = $("vignetteOverlay");
+    if(vo) vo.style.opacity = (def && def.px && def.px.vignette) ? String(def.px.vignette) : "0";
   }
   /* ---------- Filtros reales por píxel (no dependen de ctx.filter, que Safari/iPhone ignora al guardar) ---------- */
   function parseFilterOps(css){
@@ -845,10 +885,37 @@
     }
     return [r,g,b];
   }
+  /* Extras por píxel de los looks Polaroid: negros deslavados, tono cálido y viñeta.
+     No existen como filtros CSS, así que van aquí (la viñeta se refleja en la vista
+     previa con el overlay #vignetteOverlay, para que lo guardado coincida con lo visto). */
+  function applyPixelExtras(d, w, h, px){
+    if(!px) return;
+    var fade=px.fade||0, warm=px.warm||0, vig=px.vignette||0;
+    var cx=w/2, cy=h/2;
+    for(var y=0;y<h;y++){
+      var dy=(y-cy)/cy;
+      for(var x=0;x<w;x++){
+        var i=(y*w+x)*4;
+        var r=d[i], g=d[i+1], b=d[i+2];
+        if(fade){ r+=fade*(1-r/255); g+=fade*(1-g/255); b+=fade*(1-b/255); }
+        if(warm){ r+=warm; b-=warm*0.6; }
+        if(vig){
+          var dx=(x-cx)/cx;
+          var dist=Math.sqrt(dx*dx+dy*dy);
+          var f=1-vig*0.55*Math.max(0,Math.min(1,(dist-0.55)/0.75));
+          r*=f; g*=f; b*=f;
+        }
+        d[i]=r<0?0:(r>255?255:r); d[i+1]=g<0?0:(g>255?255:g); d[i+2]=b<0?0:(b>255?255:b);
+      }
+    }
+  }
   function getFilteredCanvas(srcCanvas, filterId){
-    var css=filterCssOf(filterId||state.filter);
+    var fid=filterId||state.filter;
+    var def=null; for(var f=0;f<FILTERS.length;f++) if(FILTERS[f].id===fid) def=FILTERS[f];
+    var css=filterCssOf(fid);
     var ops=parseFilterOps(css);
-    if(!ops.length) return srcCanvas;
+    var px=def&&def.px?def.px:null;
+    if(!ops.length && !px) return srcCanvas;
     var c=document.createElement("canvas"); c.width=srcCanvas.width; c.height=srcCanvas.height;
     var ctx=c.getContext("2d"); ctx.drawImage(srcCanvas,0,0);
     try{
@@ -857,6 +924,7 @@
         var out=applyOpsToPixel(d[i],d[i+1],d[i+2],ops);
         d[i]=out[0]; d[i+1]=out[1]; d[i+2]=out[2];
       }
+      applyPixelExtras(d, c.width, c.height, px);
       ctx.putImageData(imgData,0,0);
     }catch(e){ /* si algo falla, devolvemos la copia sin filtrar en vez de romper la foto */ }
     return c;
@@ -887,6 +955,7 @@
     if(id === "boda") return "radial-gradient(circle,#e7c873 3px,transparent 4px) 0 0/26px 26px, #fffaf0";
     if(id === "globos") return "radial-gradient(circle at 20% 30%,#ffd6e8 0 18px,transparent 19px),radial-gradient(circle at 80% 20%,#cdeffd 0 15px,transparent 16px),#eef7ff";
     if(id === "nieve") return "radial-gradient(circle,#fff 3px,transparent 4px) 0 0/24px 24px, #dbeafe";
+    if(id === "floral") return "radial-gradient(circle,#f9a8d4 4px,transparent 5px) 0 0/26px 26px, #fdf3f8";
     return BG_SOLID[id] || "#ffffff";
   }
   function bgLabel(id){
@@ -992,6 +1061,9 @@
     var th = null; THEMES.forEach(function(t){ if(t.id===id) th=t; });
     if(!th) return;
     state.theme = id; syncChips("themeGrid", id);
+    syncChips("templateGrid", "");
+    state.template = "none";
+    state.titleTop = "";
     $("themeHint").textContent = th.hint;
     if(id==="none") return;
     state.stripBg = th.bg; syncChips("bgChips", th.bg);
@@ -1017,6 +1089,39 @@
       b.querySelector("strong").textContent = th.name;
       b.querySelector("small").textContent = th.desc;
       b.addEventListener("click", function(){ applyTheme(th.id); });
+      grid.appendChild(b);
+    });
+  })();
+  /* Plantillas prearmadas: combinan cuadrícula + marco + fondo + filtro + texto */
+  function applyTemplate(id){
+    var tp = null; TEMPLATES.forEach(function(t){ if(t.id===id) tp=t; });
+    if(!tp) return;
+    state.template = id; syncChips("templateGrid", id);
+    $("templateHint").textContent = tp.hint || "Plantilla aplicada: ajusta lo que quieras antes de disparar.";
+    setMode(tp.mode, tp.layout, tp.modeLabel);
+    setRatio(tp.ratio);
+    state.stripBg = tp.bg; syncChips("bgChips", tp.bg);
+    state.frame = tp.frame; syncChips("frameChips", tp.frame); frameWrap.dataset.frame = tp.frame;
+    state.filter = tp.filter; syncChips("filterChips", tp.filter); applyPreviewFilter();
+    state.textStyle = tp.font; syncChips("fontChips", tp.font); applyFontToFloats();
+    state.textColor = tp.color; $("textColorInput").value = tp.color;
+    state.customText = tp.caption; $("captionInput").value = tp.caption;
+    state.titleTop = tp.titleTop || "";
+    state.showDate = !!tp.showDate; $("dateToggle").checked = state.showDate;
+    updateBgPreview(); updateCaptionPreview();
+    setStatus("Plantilla aplicada: " + tp.name + ". " + (tp.mode > 1 ? "Necesitas " + tp.mode + " fotos para llenarla." : "Dispara o sube una foto."));
+  }
+  (function(){
+    var grid = $("templateGrid");
+    TEMPLATES.forEach(function(tp){
+      var b = document.createElement("button");
+      b.type="button"; b.className="theme-card"; b.dataset.id=tp.id;
+      b.setAttribute("aria-pressed", "false");
+      b.innerHTML = '<span class="t-ico" aria-hidden="true"></span><span><strong></strong><small></small></span>';
+      b.querySelector(".t-ico").textContent = tp.ico;
+      b.querySelector("strong").textContent = tp.name;
+      b.querySelector("small").textContent = tp.desc;
+      b.addEventListener("click", function(){ applyTemplate(tp.id); });
       grid.appendChild(b);
     });
   })();
@@ -1116,6 +1221,24 @@
   $("floatTextInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); addFloatText(); } });
 
 
+  /* ---------- Modo y proporción (también los usan las plantillas) ---------- */
+  function setMode(mode, layout, label){
+    state.mode = mode; state.layout = layout;
+    modeLabel.textContent = label;
+    var seg = $("modeSeg"), all = seg.querySelectorAll("button");
+    for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", (parseInt(all[i].dataset.mode,10)===mode && all[i].dataset.layout===layout) ? "true" : "false");
+    if(typeof renderUploadTray === "function") renderUploadTray();
+  }
+  function setRatio(ratioStr){
+    var parts = ratioStr.split("/");
+    state.ratio = ratioStr;
+    state.ratioVal = parseInt(parts[0],10)/parseInt(parts[1],10);
+    $("viewport").style.aspectRatio = ratioStr;
+    frameWrap.style.maxWidth = (state.ratioVal < 0.8) ? "380px" : (state.ratioVal > 1.5 ? "680px" : "640px");
+    var seg = $("ratioSeg"), all = seg.querySelectorAll("button");
+    for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed", all[i].dataset.ratio===ratioStr ? "true" : "false");
+  }
+
   /* ---------- Segmentos: modo y temporizador ---------- */
   function wireSeg(id, attr, cb){
     var seg = $(id);
@@ -1131,25 +1254,14 @@
     var seg = $("modeSeg");
     seg.addEventListener("click", function(e){
       var btn = e.target.closest("button"); if(!btn) return;
-      var all = seg.querySelectorAll("button");
-      for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed","false");
-      btn.setAttribute("aria-pressed","true");
-      state.mode = parseInt(btn.dataset.mode,10);
-      state.layout = btn.dataset.layout;
-      modeLabel.textContent = btn.textContent.trim();
-      if(typeof renderUploadTray === "function") renderUploadTray();
+      setMode(parseInt(btn.dataset.mode,10), btn.dataset.layout, btn.textContent.trim());
+      syncChips("templateGrid", "");
     });
     var rseg = $("ratioSeg");
     rseg.addEventListener("click", function(e){
       var btn = e.target.closest("button"); if(!btn) return;
-      var all = rseg.querySelectorAll("button");
-      for(var i=0;i<all.length;i++) all[i].setAttribute("aria-pressed","false");
-      btn.setAttribute("aria-pressed","true");
-      var parts = btn.dataset.ratio.split("/");
-      state.ratio = btn.dataset.ratio;
-      state.ratioVal = parseInt(parts[0],10)/parseInt(parts[1],10);
-      $("viewport").style.aspectRatio = btn.dataset.ratio;
-      frameWrap.style.maxWidth = (state.ratioVal < 0.8) ? "380px" : (state.ratioVal > 1.5 ? "680px" : "640px");
+      setRatio(btn.dataset.ratio);
+      syncChips("templateGrid", "");
     });
   })();
   wireSeg("timerSeg", "timer", function(v){ state.timer = v; });
@@ -1411,8 +1523,8 @@
     var pw = photos[0].width, ph = photos[0].height;
     var isStrip = photos.length > 1;
     var layout = opts.layout || state.layout;
-    var isGrid = layout === "grid4" || layout === "grid6";
-    var cols = layout === "grid4" ? 2 : (layout === "grid6" ? 3 : 1);
+    var isGrid = layout === "grid4" || layout === "grid6" || layout === "grid12";
+    var cols = layout === "grid4" ? 2 : (layout === "grid6" || layout === "grid12" ? 3 : 1);
     var rows = Math.ceil(photos.length / cols);
     var gap = isStrip ? (typeof opts.photoGap === "number" ? opts.photoGap : 18) : 0;
     var basePad = (typeof opts.frameWidth === "number" ? opts.frameWidth : 24);
@@ -1495,6 +1607,11 @@
         ctx.fillStyle = "#ffffff"; ctx.font = "18px sans-serif"; ctx.textAlign="center";
         for(var sx2=14; sx2<W; sx2+=30){ for(var sy2=18; sy2<H; sy2+=30){ ctx.fillText("❄", sx2, sy2); } }
         ctx.fillStyle = "#eff6ff"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
+      } else if(bid === "floral"){
+        ctx.fillStyle = "#fdf3f8"; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "#f9a8d4"; ctx.font = "22px sans-serif"; ctx.textAlign="center";
+        for(var fx=16; fx<W; fx+=36){ for(var fy=20; fy<H; fy+=36){ ctx.fillText("✿", fx, fy); } }
+        ctx.fillStyle = "#fdf3f8"; ctx.fillRect(sidePad-4, pad-4, totalPhotoW+8, totalPhotoH0+8);
       } else if(bid === "confeti"){
         ctx.fillStyle = "#fff7ee"; ctx.fillRect(0,0,W,H);
         var cc = ["#ff4d5e","#ffb03a","#2dd4ee","#ff2e88","#7ee081"];
@@ -1558,6 +1675,16 @@
       ctx.strokeRect(6, 6, W-12, H-12);
       ctx.lineWidth = 1.6;
       ctx.strokeRect(14, 14, W-28, H-28);
+    }
+    if(opts.titleTop){
+      ctx.save();
+      ctx.font = captionFontFor(opts.textStyle, 64);
+      ctx.textAlign = "center";
+      ctx.fillStyle = opts.textColor || state.textColor;
+      ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+      var tt = textStyleOf(opts.textStyle || state.textStyle).upper ? opts.titleTop.toUpperCase() : opts.titleTop;
+      ctx.fillText(tt, W/2, pad + 64);
+      ctx.restore();
     }
     if(polaroid || hasCaption){
       ctx.fillStyle = frame==="polaroid-negra" && !hasCaption ? "#fdf6ef" : (opts.textColor || state.textColor);
