@@ -305,7 +305,70 @@
   .layout-hint{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   .layout-hint div{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;color:var(--muted);background:var(--panel)}
   .layout-hint strong{color:var(--text);display:block;font-size:12.5px}
+
+  /* ============ Vista móvil (estilo Instagram / teléfono) ============
+     Solo se activa con la clase .mobile-ui en <html>. El CSS clásico
+     de arriba queda tal cual; aquí solo se sobrescribe. */
+  .mobile-ui{scroll-behavior:smooth}
+  .mobile-ui body{overflow-x:hidden}
+  .mobile-ui .wrap{max-width:640px;padding:12px 12px 156px}
+  .mobile-ui header.top{margin:4px 0 12px;gap:8px}
+  .mobile-ui .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+  .mobile-ui .lights{display:none}
+  .mobile-ui .bulb{width:44px;height:44px}
+  .mobile-ui h1{font-size:32px}
+  .mobile-ui .layout{grid-template-columns:1fr;gap:14px}
+  .mobile-ui .booth{position:static;padding:12px}
+  .mobile-ui .frame-wrap{max-width:none}
+  .mobile-ui .shutter{width:92px;height:92px;min-height:92px}
+  /* Controles grandes, fáciles de tocar con el pulgar (mín. ~48 px) */
+  .mobile-ui .btn{min-height:52px;padding:12px 18px;font-size:15px}
+  .mobile-ui .chip{min-height:52px;padding:12px 18px;font-size:15px}
+  .mobile-ui .seg button{min-height:52px;padding:12px 10px;font-size:15px}
+  .mobile-ui .theme-card{min-height:64px;padding:14px}
+  .mobile-ui input[type="range"].range{height:48px}
+  .mobile-ui .text-input{min-height:52px;font-size:16px}
+  .mobile-ui .sticker-btn{min-height:56px;font-size:28px}
+  .mobile-ui .g-actions a,.mobile-ui .g-actions button{min-height:48px}
+  .mobile-ui .upload-thumbs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  .mobile-ui .u-thumb .u-del,.mobile-ui .u-thumb .u-move{width:32px;height:32px;min-height:32px}
+  /* Carriles horizontales con ajuste al soltar, estilo Instagram */
+  .mobile-ui .chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -18px;padding:4px 18px 8px}
+  .mobile-ui .chips::-webkit-scrollbar{display:none}
+  .mobile-ui .chips .chip{flex:0 0 auto;scroll-snap-align:start}
+  .mobile-ui .theme-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -18px;padding:4px 18px 8px;gap:10px}
+  .mobile-ui .theme-grid::-webkit-scrollbar{display:none}
+  .mobile-ui .theme-grid .theme-card{flex:0 0 82%;scroll-snap-align:start}
+  .mobile-ui .bg-swatch-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -18px;padding:4px 18px 8px}
+  .mobile-ui .bg-swatch-grid::-webkit-scrollbar{display:none}
+  .mobile-ui .bg-swatch-grid .bg-swatch{flex:0 0 78px;scroll-snap-align:start}
+  .mobile-ui .sticker-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -18px;padding:4px 18px 8px}
+  .mobile-ui .sticker-grid::-webkit-scrollbar{display:none}
+  .mobile-ui .sticker-grid .sticker-btn{flex:0 0 56px;scroll-snap-align:start}
+  .mobile-ui .seg.wrap{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .mobile-ui .seg.wrap::-webkit-scrollbar{display:none}
+  .mobile-ui .seg.wrap button{flex:0 0 auto;scroll-snap-align:start;padding:12px 16px}
+  .mobile-ui .gallery-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  /* Barra inferior fija: pasos + acciones */
+  .mobile-bar{display:none}
+  .mobile-ui .mobile-bar{display:flex;flex-direction:column;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+  .mobile-bar-steps{display:flex;gap:6px;justify-content:center}
+  .mobile-bar-steps a{flex:1;text-align:center;text-decoration:none;font-size:12.5px;font-weight:800;color:var(--muted);background:var(--panel2);border:1.5px solid var(--line);border-radius:999px;padding:9px 2px;min-height:36px;display:flex;align-items:center;justify-content:center}
+  .mobile-bar-steps a[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mobile-bar-actions{display:flex;gap:10px}
+  .mobile-bar-btn{flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:14px;padding:13px 10px;font-weight:800;font-size:15px;font-family:inherit;min-height:52px;cursor:pointer}
+  .mobile-bar-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mobile-bar-btn:disabled{opacity:.45;cursor:not-allowed}
+  /* Botón de vista en el encabezado */
+  .view-toggle{margin-left:auto}
 </style>
+<script>
+/* Vista inicial: móvil en pantallas táctiles o pequeñas, clásica en escritorio.
+   La elección se guarda en localStorage y se respeta al volver. */
+(function(){try{var v=null;try{v=localStorage.getItem("photobooth-view");}catch(e){}
+if(v==="classic"){return;}
+if(v==="mobile"||window.matchMedia("(pointer: coarse)").matches||window.innerWidth<=860){document.documentElement.classList.add("mobile-ui");}}catch(e){}})();
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -321,6 +384,7 @@
       <p class="sub">Tu cabina de fotos para cada ocasión: elige un tema de evento o una plantilla lista —boda, cumpleaños, Navidad, XV años, viaje—, tu cuadrícula, tu formato Polaroid y decórala con stickers y tus propias letras.</p>
     </div>
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <button class="btn view-toggle" id="viewToggle" type="button" aria-pressed="false">📱 Vista móvil</button>
   </header>
 
   <div class="layout">
@@ -392,7 +456,7 @@
     <!-- ============ CONTROLES + GALERÍA ============ -->
     <div class="side">
 
-      <section class="card panel" aria-label="Temas para eventos">
+      <section class="card panel" id="stepTemas" aria-label="Temas para eventos">
         <span class="step-badge"><i>1</i> Empieza aquí</span>
         <h2>🎉 Temas para tu evento</h2>
         <p class="desc">Un toque y la cabina se viste sola: fondo, marco, letra, color y frase listos para la ocasión. Puedes ajustar todo después a tu gusto, incluso después de tomar la foto.</p>
@@ -408,7 +472,7 @@
         <p class="mini-hint" id="templateHint">Sin plantilla: tú eliges cada detalle por separado.</p>
       </section>
 
-      <section class="card panel" aria-label="Filtros y marcos antes de la foto">
+      <section class="card panel" id="stepFiltro" aria-label="Filtros y marcos antes de la foto">
         <span class="step-badge"><i>2</i> Antes de disparar</span>
         <h2>Filtro y marco</h2>
         <p class="desc">El filtro se ve en vivo antes de disparar <strong>y también lo puedes cambiar después</strong> desde la galería con el botón «Editar». El marco se imprime en tu descarga.</p>
@@ -418,7 +482,7 @@
       </section>
 
 
-      <section class="card panel" aria-label="Fondo, stickers y letras">
+      <section class="card panel" id="stepFondos" aria-label="Fondo, stickers y letras">
         <span class="step-badge"><i>4</i> Fondo y decoración</span>
         <h2>Fondos, stickers y letras</h2>
         <p class="desc">Fondos reorganizados por estilo para encontrar rápido el tuyo. Todo lo que pongas aquí sale en la descarga y también se puede cambiar después en el editor.</p>
@@ -477,7 +541,7 @@
         </div>
       </section>
 
-      <section class="card panel" aria-label="Formato y cuadrícula">
+      <section class="card panel" id="stepGrid" aria-label="Formato y cuadrícula">
         <span class="step-badge"><i>3</i> Cuadrícula a tu medida</span>
         <h2>Formato y cuadrícula editable</h2>
         <p class="desc">Elige la forma de cada foto, cómo se acomodan y ajusta con los deslizables el grosor del marco y el aire entre fotos. Se aplica a la próxima foto y también en el editor post-foto.</p>
@@ -574,7 +638,7 @@
         <p class="mini-hint">«Sorpréndeme» mezcla filtro, marco, fondo y letra al azar. Ideal cuando el grupo no se pone de acuerdo.</p>
       </section>
 
-      <section class="card panel" aria-label="Tu galería y editor post-foto">
+      <section class="card panel" id="stepGaleria" aria-label="Tu galería y editor post-foto">
         <span class="step-badge"><i>5</i> Después de la foto</span>
         <div class="gallery-head">
           <div>
@@ -590,6 +654,21 @@
         <div class="gallery-grid" id="galleryGrid"></div>
       </section>
 
+    </div>
+  </div>
+
+  <!-- Barra inferior móvil: pasos + acciones siempre a la mano -->
+  <div class="mobile-bar" id="mobileBar" hidden>
+    <div class="mobile-bar-steps" role="group" aria-label="Pasos de la cabina">
+      <a href="#stepTemas" data-step="1" aria-pressed="true">1 · Tema</a>
+      <a href="#stepFiltro" data-step="2" aria-pressed="false">2 · Filtro</a>
+      <a href="#stepGrid" data-step="3" aria-pressed="false">3 · Cuadrícula</a>
+      <a href="#stepFondos" data-step="4" aria-pressed="false">4 · Fondos</a>
+      <a href="#stepGaleria" data-step="5" aria-pressed="false">5 · Galería</a>
+    </div>
+    <div class="mobile-bar-actions">
+      <button class="mobile-bar-btn primary" id="mobileBarCapture" type="button" disabled>📷 Tomar foto</button>
+      <button class="mobile-bar-btn" id="mobileBarCollage" type="button">🖼️ Crear tira</button>
     </div>
   </div>
 
@@ -2033,6 +2112,41 @@
       btnCapture.click();
     }
   });
+
+  /* ---------- Vista móvil / clásica ---------- */
+  var viewToggle = $("viewToggle"), mobileBar = $("mobileBar");
+  var barCap = $("mobileBarCapture"), barCol = $("mobileBarCollage");
+  function syncMobileBar(){
+    if(barCap) barCap.disabled = btnCapture.disabled;
+  }
+  function applyView(mode, save){
+    var mobile = mode === "mobile";
+    document.documentElement.classList.toggle("mobile-ui", mobile);
+    if(viewToggle){
+      viewToggle.textContent = mobile ? "🖥️ Vista clásica" : "📱 Vista móvil";
+      viewToggle.setAttribute("aria-pressed", mobile ? "true" : "false");
+    }
+    if(mobileBar) mobileBar.hidden = !mobile;
+    if(save){ try{ localStorage.setItem("photobooth-view", mode); }catch(e){} }
+    syncMobileBar();
+  }
+  if(viewToggle) viewToggle.addEventListener("click", function(){
+    applyView(document.documentElement.classList.contains("mobile-ui") ? "classic" : "mobile", true);
+  });
+  if(barCap) barCap.addEventListener("click", function(){ btnCapture.click(); });
+  if(barCol) barCol.addEventListener("click", function(){ var mc = $("btnMakeCollage"); if(mc) mc.click(); });
+  if(barCap && window.MutationObserver){
+    new MutationObserver(syncMobileBar).observe(btnCapture, {attributes:true, attributeFilter:["disabled"]});
+  }
+  var barSteps = document.querySelectorAll("#mobileBar .mobile-bar-steps a");
+  barSteps.forEach(function(a){
+    a.addEventListener("click", function(){
+      barSteps.forEach(function(x){ x.setAttribute("aria-pressed", "false"); });
+      a.setAttribute("aria-pressed", "true");
+    });
+  });
+  /* Sincroniza la vista inicial con la clase que puso el script del <head> */
+  applyView(document.documentElement.classList.contains("mobile-ui") ? "mobile" : "classic", false);
 
   applyPreviewFilter();
   updateBgPreview();
